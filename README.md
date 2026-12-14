@@ -1,6 +1,6 @@
 # 轻盾 WAF
 
-[English](README.en.md) · [下载免安装包](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip) · [版本说明](https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev) · [使用手册](docs/09-development.md) · [Apache-2.0](LICENSE)
+[项目官网](https://caizhongrui.github.io/qingdun-waf/) · [English](README.en.md) · [下载免安装包](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip) · [版本说明](https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev) · [使用手册](docs/09-development.md) · [Apache-2.0](LICENSE)
 
 轻盾是一款面向网站和 HTTP/JSON API 的自托管 Web 应用防火墙。你可以保留已有反向代理，在同一个控制台为每个站点选择规则、测试匹配条件、处理误报和回滚配置。
 

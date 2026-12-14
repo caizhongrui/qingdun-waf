@@ -1,6 +1,6 @@
 # Qingdun WAF
 
-[简体中文](README.md) · [Download v0.2-dev](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip) · [SHA-256](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/SHA256SUMS) · [Apache-2.0](LICENSE)
+[Website (Chinese)](https://caizhongrui.github.io/qingdun-waf/) · [简体中文](README.md) · [Download v0.2-dev](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip) · [SHA-256](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/SHA256SUMS) · [Apache-2.0](LICENSE)
 
 Qingdun is a self-hosted web application firewall for websites and HTTP/JSON APIs. It packages a Chinese-language console, [Coraza](https://github.com/corazawaf/coraza), [OWASP CRS](https://github.com/coreruleset/coreruleset) and SQLite into a Go program. Each site has its own rules, access controls and event history.
 

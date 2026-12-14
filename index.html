@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>轻盾 WAF · 轻量开源的 Web 应用防火墙</title>
+  <meta name="description" content="为网站和 API 提供开箱即用的安全防护。轻盾 WAF 可自托管，支持 Linux、Windows、macOS 和 Docker，兼容 Nginx 等五种反向代理。">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:title" content="轻盾 WAF · 轻量开源的 Web 应用防火墙">
+  <meta property="og:description" content="保留现有反向代理，按站点管理防护规则。观看真实演示，下载多平台免安装包。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://caizhongrui.github.io/qingdun-waf/">
+  <meta property="og:image" content="https://caizhongrui.github.io/qingdun-waf/assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://caizhongrui.github.io/qingdun-waf/">
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="download-icon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4c0 1 .6 2 2 2h12c1.4 0 2-1 2-2v-4"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 8.4v7.2l5.8-3.6Z" fill="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M9 21H3v-6m18 0v6h-6"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M3.5 5 12 2l8.5 3v6c0 5-3 8.5-8.5 11-5.5-2.5-8.5-6-8.5-11ZM8 12l3 3 5-6"/></symbol>
+    <symbol id="stats" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M7 16v-4m5 4V7m5 9v-6"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></symbol>
+    <symbol id="box" viewBox="0 0 24 24"><path d="M3 6.8 12 2l9 4.8v10.4L12 22l-9-4.8Zm0 0 9 5.2 9-5.2M12 12v10m-5-17 9.3 4.7"/></symbol>
+    <symbol id="visit" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M4 21v-1c0-4 4-5 8-5s8 1 8 5v1"/></symbol>
+    <symbol id="app" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 9h20M6 6h.1M9 6h.1M7 15h10"/></symbol>
+    <symbol id="proxy" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h1m-1 11h1"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5m0-3.7v-.1"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 .65A11.65 11.65 0 0 0 8.32 23.36c.58.1.79-.26.79-.57v-2.18c-3.24.71-3.92-1.37-3.92-1.37-.53-1.35-1.3-1.71-1.3-1.71-1.05-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.72 1.27 3.39.97.1-.75.41-1.27.74-1.56-2.58-.29-5.3-1.29-5.3-5.76 0-1.27.45-2.31 1.2-3.13-.12-.29-.52-1.47.12-3.08 0 0 .98-.31 3.2 1.19a11.15 11.15 0 0 1 5.82 0c2.22-1.5 3.2-1.19 3.2-1.19.64 1.61.24 2.79.12 3.08.75.82 1.2 1.86 1.2 3.13 0 4.48-2.72 5.46-5.31 5.75.42.36.79 1.07.79 2.15v3.22c0 .32.21.68.8.57A11.65 11.65 0 0 0 12 .65Z"/>
+    </symbol>
+    <symbol id="windows" viewBox="0 0 24 24"><path d="M2 4.5 10.4 3.3v8H2zm9.7-1.4L22 1.7v9.6H11.7zM2 12.6h8.4v8L2 19.4zm9.7 0H22v9.7l-10.3-1.5z"/></symbol>
+    <symbol id="mac" viewBox="0 0 24 24"><path d="M17 1c.2 2.5-2.1 5.3-4.6 5.1C12.2 4 14.2 1.2 17 1ZM21.2 17.2c-.6 1.7-2.7 5.7-4.9 5.7-1.3 0-2-.9-3.9-.9-1.6 0-2.6.9-3.9.9C5.8 22.9 3 16.5 3 12.8 3 9.2 5.2 6 8.6 6c1.5 0 3 1.1 3.9 1.1 1.2 0 2.3-1.1 4.1-1.1 1.9 0 3.3.8 4.2 2.1-3.6 2.1-3.3 7.4.4 9.1Z"/></symbol>
+    <symbol id="linux" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 .7c3.2 0 4.2 2.8 4.2 6.2 0 2.1 2.3 4.4 3.2 6.8.7 1.9.3 2.4.6 3.1.4.8 1.9 2.3 1.7 3.1-.2.7-1.6 1-2.5 1.4l-2.3 1.4c-1.7 1-2.5-.5-2.9-.8H9.8c-.6 1.2-1.9 1.2-2.9.7l-1.7-.9c-1.7-.5-3.5-.7-3.2-2l1-3c.2-.5.8-.6 1-.9C4.5 12 8 9 8 6.6 8 3 9 .7 12 .7Zm-2.6 9c.6.2 1.5 1.1 2.4 1.1s2.1-1.1 2.8-1.2c.3 2.4 3.7 5.3 2.5 6.6-1.2-.9-2.7 1.1-2.6 3.3-1.5.8-3.9.9-5.5 0 .2-1.2-1.7-3.4-2.3-3.7-.2-2.4 2-4.2 2.7-6.1Zm-.2-3.1a1 1.45 0 1 0 2 0 1 1.45 0 1 0-2 0Zm3.5 0a1.1 1.45 0 1 0 2.2 0 1.1 1.45 0 1 0-2.2 0Zm-3.2 2c.4-.5 1.5-1 2.2-1 .8 0 2 .5 2.6 1-.9.6-1.7.9-2.6 1-.9 0-1.5-.5-2.2-1Z"/></symbol>
+    <symbol id="docker" viewBox="0 0 28 24"><path d="M1 12h18c1.25 0 2.2-.3 3-.8-1.1-1.4-1-3.1-.4-4.8 1.8.8 2.8 2 3 3.6 1.2-.3 2.3-.1 3.4.5-.6 1.7-2.6 2.5-4.4 2.5-2.4 5.7-6.2 8.4-12.6 8.4C4.8 21.4 1 18.2 1 12ZM2.4 8.9h2.9v2.4H2.4zm3.4 0h2.9v2.4H5.8zm3.4 0h2.9v2.4H9.2zm3.4 0h2.9v2.4h-2.9zm3.4 0h2.9v2.4H16zM5.8 5.7h2.9v2.5H5.8zm3.4 0h2.9v2.5H9.2zm3.4 0h2.9v2.5h-2.9zm-3.4-3.2h2.9V5H9.2z"/></symbol>
+  </svg>
+
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#home" aria-label="轻盾 WAF 首页"><img width="36" height="39" src="assets/mark.svg" alt="">轻盾 WAF</a>
+      <nav id="nav" aria-label="网站导航">
+        <a href="#home" aria-current="location">首页</a>
+        <a href="#features">产品功能</a>
+        <a href="#connect">接入方式</a>
+        <a href="#start">快速开始</a>
+        <a href="#faq">常见问题</a>
+        <a href="https://github.com/caizhongrui/qingdun-waf/blob/main/docs/09-development.md" target="_blank" rel="noopener">使用文档<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+      </nav>
+      <div class="actions">
+        <a href="https://github.com/caizhongrui/qingdun-waf" class="github" aria-label="GitHub 项目" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#github"/></svg><span>GitHub</span></a>
+        <a href="#start" class="btn primary small"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>下载轻盾</a>
+        <button type="button" class="burger" aria-label="导航菜单" aria-controls="nav" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#menu"/></svg><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="intro" id="home" aria-label="轻盾 WAF 简介">
+      <div class="wrap hero">
+        <div class="pitch">
+          <a href="https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev" class="version" target="_blank" rel="noopener"><span>v0.2-dev 预览版</span>查看更新<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <h1>轻量开源的<br><em>Web 应用防火墙</em></h1>
+          <p>为网站和 API 提供开箱即用的安全防护。<br>保留现有反向代理，按站点管理防护规则。</p>
+          <div class="ctas">
+            <a href="#start" class="btn primary"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>免费下载</a>
+            <a href="assets/demo-1.mp4" class="btn secondary" data-video="1"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>观看演示</a>
+          </div>
+          <div class="platforms" aria-label="查看各平台启动步骤">
+            <a href="#start" data-os="linux"><svg class="icon os" aria-hidden="true"><use href="#linux"/></svg>Linux</a>
+            <a href="#start" data-os="windows"><svg class="icon os" aria-hidden="true"><use href="#windows"/></svg>Windows</a>
+            <a href="#start" data-os="mac"><svg class="icon os" aria-hidden="true"><use href="#mac"/></svg>macOS</a>
+            <a href="#start" data-os="docker"><svg class="icon os" aria-hidden="true"><use href="#docker"/></svg>Docker</a>
+          </div>
+        </div>
+        <img class="hero-art" src="assets/hero.webp" width="1536" height="1024" fetchpriority="high" alt="">
+      </div>
+      <ul class="wrap highlights">
+        <li>
+          <svg viewBox="0 0 56 56" aria-hidden="true">
+            <defs>
+              <linearGradient id="blue" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#5aabff"/><stop offset="1" stop-color="#1849ff"/></linearGradient>
+              <linearGradient id="ice" x1=".1" y1=".1" x2=".75" y2="1"><stop stop-color="#d9efff"/><stop offset="1" stop-color="#60a3ff"/></linearGradient>
+            </defs>
+            <path fill="url(#ice)" d="M4 15 28 2l24 13v18L28 50 4 33Z" opacity=".28"/>
+            <path fill="#accfff" d="M5 37q-2 1.2 0 2.5L26 52q2 1 4 0l21-12.5q2-1.3 0-2.5L28 24Z"/>
+            <path fill="#5898ff" stroke="#fff" stroke-width="1.5" d="M5 26q-2 1.2 0 2.5L26 41q2 1 4 0l21-12.5q2-1.3 0-2.5L28 13Z"/>
+            <path fill="url(#blue)" stroke="#fff" stroke-width="1.5" d="M5 15q-2 1.2 0 2.5L26 30q2 1 4 0l21-12.5q2-1.3 0-2.5L30 3q-2-1.3-4 0Z"/>
+            <path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="m21 16 5 3 10-6"/>
+          </svg>
+          <div><strong>152 条内置规则</strong><span>基于 OWASP CRS</span></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 56 56" aria-hidden="true">
+            <path d="M28 16v23M10 41v-9q0-4 4-4h28q4 0 4 4v9" fill="none" stroke="#78acff" stroke-width="3.4"/>
+            <rect x="17" y="3" width="22" height="18" rx="5" fill="url(#blue)"/>
+            <path d="M24 12h8" stroke="white" stroke-width="3" stroke-linecap="round"/>
+            <rect x="2" y="36" width="16" height="15" rx="4" fill="url(#ice)"/><rect x="20" y="36" width="16" height="15" rx="4" fill="url(#blue)"/><rect x="38" y="36" width="16" height="15" rx="4" fill="url(#ice)"/>
+          </svg>
+          <div><strong>5 种反向代理</strong><span>兼容 Nginx 等主流代理</span></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 56 56" aria-hidden="true">
+            <rect x="5" y="6" width="46" height="44" rx="10" fill="url(#ice)" opacity=".56"/>
+            <path d="M14 20h28M14 36h28" stroke="#4c91fc" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="22" cy="20" r="6.8" stroke="#e6f3ff" stroke-width="1.5" fill="url(#blue)"/><circle cx="35" cy="36" r="6.8" stroke="#e6f3ff" stroke-width="1.5" fill="url(#blue)"/>
+          </svg>
+          <div><strong>站点独立配置</strong><span>按需选择规则与访问权限</span></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 56 56" aria-hidden="true">
+            <path fill="url(#ice)" d="M28 2 51 10v14q0 20-23 30Q5 44 5 24V10Z"/>
+            <path fill="url(#blue)" d="M28 8 46 14v10q0 16-18 24-18-8-18-24V14Z"/>
+            <path d="m21 22-5 5 5 5m14-10 5 5-5 5m-5-13-4 16" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div><strong>开源自托管</strong><span>采用 Apache 2.0 许可</span></div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="wrap section" id="features">
+      <h2>一个控制台，管好每个站点</h2>
+      <div class="showcase" data-switcher>
+        <div class="features" role="group" aria-label="查看产品功能">
+          <button data-choice="policy" aria-pressed="true" aria-controls="screen-policy">
+            <svg class="icon" aria-hidden="true"><use href="#shield"/></svg><span><strong>按站点选择防护规则</strong><span>从 SQL 注入、跨站脚本等防护组中勾选规则。IP 白名单、网段封禁和高频攻击自动封禁也可单独设置。</span></span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+          </button>
+          <button data-choice="check" aria-pressed="false" aria-controls="screen-check">
+            <svg class="icon" aria-hidden="true"><use href="#sliders"/></svg><span><strong>测试自定义规则</strong><span>组合关键词、正则表达式和多个请求字段，用样本逐项查看是否命中，再决定只记录还是拦截。</span></span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+          </button>
+          <button data-choice="dashboard" aria-pressed="false" aria-controls="screen-dashboard">
+            <svg class="icon" aria-hidden="true"><use href="#stats"/></svg><span><strong>查看流量与安全事件</strong><span>查看请求量、拦截趋势和耗时。从事件定位命中字段，为支持的字段设置限时例外，减少误拦。</span></span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+          </button>
+          <button data-choice="docker-apps" aria-pressed="false" aria-controls="screen-docker-apps">
+            <svg class="icon" aria-hidden="true"><use href="#box"/></svg><span><strong>管理 Docker 应用</strong><span>按服务名暂停或恢复访问，关联站点一起生效，应用容器保持运行。</span></span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+          </button>
+        </div>
+        <div class="preview">
+          <a href="assets/policy.webp" id="screen-policy" data-panel="policy" aria-label="放大查看站点配置中的规则选择和访问控制">
+            <img src="assets/policy.webp" loading="lazy" alt="站点配置中的规则选择和访问控制"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+          </a>
+          <a href="assets/check.webp" id="screen-check" data-panel="check" hidden aria-label="放大查看测试匹配的样本与逐项结果">
+            <img src="assets/check.webp" loading="lazy" alt="测试匹配的样本与逐项结果"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+          </a>
+          <a href="assets/dashboard.webp" id="screen-dashboard" data-panel="dashboard" hidden aria-label="放大查看安全概览中的趋势与事件">
+            <img src="assets/dashboard.webp" loading="lazy" alt="安全概览中的趋势与事件"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+          </a>
+          <a href="assets/docker-apps.webp" id="screen-docker-apps" data-panel="docker-apps" hidden aria-label="放大查看站点管理中的 Docker 应用">
+            <img src="assets/docker-apps.webp" loading="lazy" alt="站点管理中的 Docker 应用"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+          </a>
+          <span>轻盾控制台 · 演示数据</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="tint section" id="connect" data-switcher>
+      <div class="wrap">
+        <h2>选择适合你的接入方式</h2>
+        <div class="switch" role="group" aria-label="接入方式">
+          <button aria-pressed="true" data-choice="plugin">代理插件</button>
+          <button aria-pressed="false" data-choice="direct">直接接入</button>
+          <button aria-pressed="false" data-choice="chain">代理串联</button>
+        </div>
+        <div class="mode" data-panel="plugin">
+          <div class="diagram" aria-label="请求转发顺序">
+            <div class="node visit"><svg class="icon" aria-hidden="true"><use href="#visit"/></svg><span>访客</span></div>
+            <div class="line"></div>
+            <div class="node proxy"><svg class="icon" aria-hidden="true"><use href="#proxy"/></svg><span>反向代理</span><div class="probe"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg>轻盾检测</div></div>
+            <div class="line"></div>
+            <div class="node app"><svg class="icon" aria-hidden="true"><use href="#app"/></svg><span>应用</span></div>
+          </div>
+          <div class="explain">
+            <h3>保留原有转发路径</h3>
+            <p>支持 Nginx、OpenResty、Traefik、HAProxy 和 Envoy。代理把请求副本交给轻盾检查，仍由代理转发到应用。</p><p>检测超时或不可用时，代理继续转发，轻盾的拦截、限流和暂停访问暂时失效。</p>
+            <a href="https://github.com/caizhongrui/qingdun-waf/blob/main/docs/12-proxies.md" class="link" target="_blank" rel="noopener">查看代理接入指南<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+          </div>
+        </div>
+        <div class="mode" data-panel="direct" hidden>
+          <div class="diagram" aria-label="请求转发顺序">
+            <div class="node visit"><svg class="icon" aria-hidden="true"><use href="#visit"/></svg><span>访客</span></div>
+            <div class="line"></div>
+            <div class="node shield"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg><span>轻盾</span></div>
+            <div class="line"></div>
+            <div class="node app"><svg class="icon" aria-hidden="true"><use href="#app"/></svg><span>应用</span></div>
+          </div>
+          <div class="explain">
+            <h3>由轻盾接收 HTTPS 请求</h3>
+            <p>没有前置代理时，可在轻盾配置域名、证书和目标地址，由轻盾检查请求并转发给应用。</p><p>流量经过轻盾。轻盾不可用时，请求无法通过这条路径到达应用。</p>
+            <a href="https://github.com/caizhongrui/qingdun-waf/blob/main/docs/09-development.md" class="link" target="_blank" rel="noopener">查看站点配置指南<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+          </div>
+        </div>
+        <div class="mode" data-panel="chain" hidden>
+          <div class="diagram" aria-label="请求转发顺序">
+            <div class="node visit"><svg class="icon" aria-hidden="true"><use href="#visit"/></svg><span>访客</span></div>
+            <div class="line"></div>
+            <div class="node proxy"><svg class="icon" aria-hidden="true"><use href="#proxy"/></svg><span>反向代理</span></div>
+            <div class="line"></div>
+            <div class="node shield"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg><span>轻盾</span></div>
+            <div class="line"></div>
+            <div class="node app"><svg class="icon" aria-hidden="true"><use href="#app"/></svg><span>应用</span></div>
+          </div>
+          <div class="explain">
+            <h3>将轻盾放在代理和应用之间</h3>
+            <p>前置代理继续处理 HTTPS，将请求转发到轻盾。配置可信代理地址后，轻盾检查请求并转发给应用。</p><p>流量经过轻盾。轻盾不可用时，需通过预先准备的备用路径恢复访问。</p>
+            <a href="https://github.com/caizhongrui/qingdun-waf/blob/main/docs/09-development.md" class="link" target="_blank" rel="noopener">查看站点配置指南<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="start" class="section wrap">
+      <h2>下载轻盾，快速开始</h2>
+      <div class="setup">
+        <div class="package">
+          <span class="tag">v0.2-dev 预览版</span>
+          <h3>多平台免安装包</h3>
+          <p>一个 ZIP 包含全部平台的启动程序、管理界面和防护规则，无需另装数据库。</p>
+          <a href="https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip" class="btn primary"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>下载 ZIP <span>58.9 MiB</span></a>
+          <div class="meta">
+            <a href="https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev" target="_blank" rel="noopener">版本说明<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+            <a href="https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/SHA256SUMS">校验文件 SHA256</a>
+          </div>
+        </div>
+        <div class="steps" data-switcher>
+          <div class="systems" role="group" aria-label="选择运行环境">
+            <button data-choice="linux" aria-pressed="true"><svg class="icon os" aria-hidden="true"><use href="#linux"/></svg>Linux</button>
+            <button data-choice="windows" aria-pressed="false"><svg class="icon os" aria-hidden="true"><use href="#windows"/></svg>Windows</button>
+            <button data-choice="mac" aria-pressed="false"><svg class="icon os" aria-hidden="true"><use href="#mac"/></svg>macOS</button>
+            <button data-choice="docker" aria-pressed="false"><svg class="icon os" aria-hidden="true"><use href="#docker"/></svg>Docker</button>
+          </div>
+          <ol>
+            <li><strong>完整解压，保留 artifacts 目录</strong>
+              <div data-panel="linux">支持 x86-64 和 ARM64。在解压目录执行以下命令，管理端口仅绑定本机。
+                <div class="terminal"><code>./waf console -admin-bind 127.0.0.1</code><button type="button" class="copy" aria-live="polite">复制</button></div>
+              </div>
+              <div data-panel="windows" hidden>在 Windows x64 上双击「启动轻盾.cmd」，保持启动窗口打开。</div>
+              <div data-panel="mac" hidden>在搭载 Apple 芯片的 Mac 上双击「打开轻盾.command」，保持终端窗口打开。</div>
+              <div data-panel="docker" hidden>需 Docker Compose v2 和 Linux 容器。在宿主机运行「启动 Docker 轻盾」，Windows 选 .cmd，macOS 选 .command，Linux 选 .sh。<a href="https://github.com/caizhongrui/qingdun-waf/blob/main/docs/10-docker.md" class="link" target="_blank" rel="noopener">Docker 部署说明<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a></div>
+            </li>
+            <li><strong>登录控制台</strong>在本机浏览器打开 <code>http://127.0.0.1:9090</code>，输入启动窗口显示的一次性登录码，5 分钟内有效。</li>
+            <li><strong>添加站点，先观察再拦截</strong>进入「站点管理 → 接入站点」，填写域名并选择规则。发布后核对正常业务请求，再开启规则拦截。</li>
+          </ol>
+        </div>
+        <aside><svg class="icon" aria-hidden="true"><use href="#info"/></svg><span>请先在隔离环境试用。默认管理端口 9090 监听所有网卡，启动前请限制访问。远程管理请配置 HTTPS 和白名单，检测端口 9080 请勿对公网开放。</span></aside>
+      </div>
+    </section>
+
+    <section id="faq" class="section wrap">
+      <h2>常见问题</h2>
+      <details><summary>轻盾可以免费使用吗？<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><p>可以。轻盾自有代码采用 <a href="https://github.com/caizhongrui/qingdun-waf/blob/main/LICENSE" class="link" target="_blank" rel="noopener">Apache License 2.0</a> 开源。第三方组件分别遵循各自的许可证，详见安装包内的 THIRD_PARTY_NOTICES.txt。</p></details>
+      <details><summary>轻盾停止运行，会影响网站吗？<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><p>使用已有代理的插件接入时，检测不可用或超时，代理会继续转发，期间轻盾不执行防护。直接接入和串联模式都依赖轻盾，需要另行准备备用路径。</p></details>
+      <details><summary>已有 Nginx，需要手动安装 njs 吗？<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><p>控制台会检查 njs。对于支持的 Linux 软件包和匹配的 Docker 容器，可在确认后安装。管理本机 Docker 需要相应权限。原生 Windows Nginx 需兼容的模块接口，当前包未附带 Windows njs DLL。<a href="https://github.com/caizhongrui/qingdun-waf/blob/main/docs/11-nginx.md" class="link" target="_blank" rel="noopener">查看兼容条件<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a></p></details>
+      <details><summary>哪些请求适合当前预览版？<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><p>当前主要适用于网站和常规 HTTP/JSON API，支持 JSON 和 URL 编码表单，正文上限 1 MiB。文件上传、流式传输、WebSocket 和多节点管理尚未开放。</p></details>
+      <details><summary>如何减少新规则带来的误拦？<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><p>新站点的防护规则默认只记录。可以用样本测试规则，再从安全事件核对命中字段，按需设置限时例外或恢复历史配置。格式、容量检查和独立限流仍可能拒绝请求。</p></details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="#home" aria-label="轻盾 WAF 首页"><img width="36" height="39" src="assets/mark.svg" alt="">轻盾 WAF</a>
+      <span>轻盾 WAF · Apache 2.0</span>
+      <a href="https://github.com/caizhongrui/qingdun-waf" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>GitHub</a>
+      <a href="https://github.com/caizhongrui/qingdun-waf/issues" target="_blank" rel="noopener">反馈问题</a>
+      <a href="https://github.com/caizhongrui/qingdun-waf/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">参与贡献</a>
+      <a href="https://github.com/caizhongrui/qingdun-waf/blob/main/SECURITY.md" target="_blank" rel="noopener">安全报告</a>
+    </div>
+  </footer>
+
+  <dialog id="gallery" aria-labelledby="gallery-title">
+    <button class="close" aria-label="关闭演示" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+    <div class="player">
+      <video controls playsinline preload="none" aria-label="轻盾功能演示，内含中文字幕"></video>
+      <div class="playlist">
+        <h2 id="gallery-title">产品演示</h2>
+        <button data-clip="1" data-summary="停止轻盾后，通过 Nginx 插件接入的测试网站仍返回 HTTP 200，检测和拦截同时暂停。" aria-pressed="true">
+          <img alt="" width="45" height="80" loading="lazy" src="assets/cover-1.webp">
+          <span><strong>轻盾停了，网站还能开吗？</strong>代理插件实测 · 20 秒</span><svg class="icon" aria-hidden="true"><use href="#play"/></svg>
+        </button>
+        <button data-clip="2" data-summary="选择本机 Nginx 容器，核对代理地址和 njs 模块状态，确认接入后用正常请求验证。" aria-pressed="false">
+          <img alt="" width="45" height="80" loading="lazy" src="assets/cover-2.webp">
+          <span><strong>接入 Docker 里的 Nginx</strong>容器接入 · 22 秒</span><svg class="icon" aria-hidden="true"><use href="#play"/></svg>
+        </button>
+        <button data-clip="3" data-summary="同样搜索「导出报表」，将 X-Client 从 phone-102 换成 web-102 后，两个条件都满足，命中动作设为只记录。" aria-pressed="false">
+          <img alt="" width="45" height="80" loading="lazy" src="assets/cover-3.webp">
+          <span><strong>先测试，再拦截</strong>自定义规则 · 24 秒</span><svg class="icon" aria-hidden="true"><use href="#play"/></svg>
+        </button>
+        <p aria-live="polite"></p>
+        <a class="link fallback" href="assets/demo-1.mp4" hidden>单独打开视频<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="zoom" aria-label="控制台大图">
+    <button class="close" aria-label="关闭大图" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+    <img alt="">
+  </dialog>
+</body>
+</html>

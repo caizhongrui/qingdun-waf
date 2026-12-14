@@ -82,7 +82,7 @@
             <a href="#start" data-os="linux"><svg class="icon os" aria-hidden="true"><use href="#linux"/></svg>Linux</a>
             <a href="#start" data-os="windows"><svg class="icon os" aria-hidden="true"><use href="#windows"/></svg>Windows</a>
             <a href="#start" data-os="mac"><svg class="icon os" aria-hidden="true"><use href="#mac"/></svg>macOS</a>
-            <a href="#start" data-os="docker"><svg class="icon os" aria-hidden="true"><use href="#docker"/></svg>Docker</a>
+            <a href="#docker-deploy" data-os="docker"><svg class="icon os" aria-hidden="true"><use href="#docker"/></svg>Docker 一键部署</a>
           </div>
         </div>
         <img class="hero-art" src="assets/hero.webp" width="1536" height="1024" fetchpriority="high" alt="">
@@ -220,6 +220,7 @@
       </div>
     </section>
 
+    <div id="docker-deploy"></div>
     <section id="start" class="section wrap">
       <h2>下载轻盾，快速开始</h2>
       <div class="setup">
@@ -227,7 +228,7 @@
           <span class="tag">v0.2-dev 预览版</span>
           <h3>多平台免安装包</h3>
           <p>一个 ZIP 包含全部平台的启动程序、管理界面和防护规则，无需另装数据库。</p>
-          <a href="https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip" class="btn primary"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>下载 ZIP <span>58.9 MiB</span></a>
+          <a href="https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip" class="btn primary"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>下载离线 ZIP <span>58.9 MiB</span></a>
           <div class="meta">
             <a href="https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev" target="_blank" rel="noopener">版本说明<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
             <a href="https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/SHA256SUMS">校验文件 SHA256</a>
@@ -235,19 +236,32 @@
         </div>
         <div class="steps" data-switcher>
           <div class="systems" role="group" aria-label="选择运行环境">
-            <button data-choice="linux" aria-pressed="true"><svg class="icon os" aria-hidden="true"><use href="#linux"/></svg>Linux</button>
+            <button data-choice="docker" aria-pressed="true"><svg class="icon os" aria-hidden="true"><use href="#docker"/></svg>Docker</button>
+            <button data-choice="linux" aria-pressed="false"><svg class="icon os" aria-hidden="true"><use href="#linux"/></svg>Linux</button>
             <button data-choice="windows" aria-pressed="false"><svg class="icon os" aria-hidden="true"><use href="#windows"/></svg>Windows</button>
             <button data-choice="mac" aria-pressed="false"><svg class="icon os" aria-hidden="true"><use href="#mac"/></svg>macOS</button>
-            <button data-choice="docker" aria-pressed="false"><svg class="icon os" aria-hidden="true"><use href="#docker"/></svg>Docker</button>
           </div>
           <ol>
-            <li><strong>完整解压，保留 artifacts 目录</strong>
-              <div data-panel="linux">支持 x86-64 和 ARM64。在解压目录执行以下命令，管理端口仅绑定本机。
+            <li>
+              <div data-panel="docker">
+                <strong>Docker 一键部署</strong>
+                先启动 Docker，使用 Compose v2 和 Linux 容器。启动器会自动下载、校验并启动轻盾，保留原有 80 和 443 端口。
+                <div class="deploy-links">
+                  <span>Linux / Apple 芯片 Mac</span>
+                  <a class="link" href="https://github.com/caizhongrui/qingdun-waf/blob/main/website/docker.sh" target="_blank" rel="noopener">查看脚本</a>
+                </div>
+                <div class="terminal"><code>curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh</code><button type="button" class="copy" aria-live="polite">复制命令</button></div>
+                <div class="deploy-links">
+                  <a class="link" href="qingdun-docker.cmd" download="qingdun-docker.cmd"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>下载 Windows 启动器</a>
+                  <a class="link" href="https://github.com/caizhongrui/qingdun-waf/blob/main/docs/10-docker.md" target="_blank" rel="noopener">部署说明<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+                </div>
+                <small>在宿主机执行命令或双击 qingdun-docker.cmd。接入容器时请保留窗口。</small>
+              </div>
+              <div data-panel="linux" hidden><strong>完整解压，保留 artifacts 目录</strong>支持 x86-64 和 ARM64。在解压目录执行以下命令，管理端口仅绑定本机。
                 <div class="terminal"><code>./waf console -admin-bind 127.0.0.1</code><button type="button" class="copy" aria-live="polite">复制</button></div>
               </div>
-              <div data-panel="windows" hidden>在 Windows x64 上双击「启动轻盾.cmd」，保持启动窗口打开。</div>
-              <div data-panel="mac" hidden>在搭载 Apple 芯片的 Mac 上双击「打开轻盾.command」，保持终端窗口打开。</div>
-              <div data-panel="docker" hidden>需 Docker Compose v2 和 Linux 容器。在宿主机运行「启动 Docker 轻盾」，Windows 选 .cmd，macOS 选 .command，Linux 选 .sh。<a href="https://github.com/caizhongrui/qingdun-waf/blob/main/docs/10-docker.md" class="link" target="_blank" rel="noopener">Docker 部署说明<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a></div>
+              <div data-panel="windows" hidden><strong>完整解压，保留 artifacts 目录</strong>在 Windows x64 上双击「启动轻盾.cmd」，保持启动窗口打开。</div>
+              <div data-panel="mac" hidden><strong>完整解压，保留 artifacts 目录</strong>在搭载 Apple 芯片的 Mac 上双击「打开轻盾.command」，保持终端窗口打开。</div>
             </li>
             <li><strong>登录控制台</strong>在本机浏览器打开 <code>http://127.0.0.1:9090</code>，输入启动窗口显示的一次性登录码，5 分钟内有效。</li>
             <li><strong>添加站点，先观察再拦截</strong>进入「站点管理 → 接入站点」，填写域名并选择规则。发布后核对正常业务请求，再开启规则拦截。</li>

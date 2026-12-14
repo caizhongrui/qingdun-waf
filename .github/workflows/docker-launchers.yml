@@ -1,0 +1,33 @@
+name: Docker launchers
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/docker.sh'
+      - 'website/qingdun-docker.cmd'
+      - 'tests/docker/launcher*'
+      - '.github/workflows/docker-launchers.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  launch:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Start the released Linux container and reopen its console
+        if: runner.os == 'Linux'
+        run: bash tests/docker/launcher.sh
+      - name: Test the Windows launcher with a Docker CLI fixture
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./tests/docker/launcher.ps1

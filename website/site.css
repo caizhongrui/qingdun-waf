@@ -200,12 +200,13 @@ dialog::backdrop { background:#05132cc2; backdrop-filter:blur(4px) }
 .close:hover { background:#edf4ff }
 .player { display:flex }
 .player video { width:min(400px,52dvh); aspect-ratio:9/16; object-fit:contain; background:#0c162e }
-.playlist { width:400px; max-height:94dvh; padding:36px 26px; margin:auto }
-.playlist h2 { font-size:24px; margin-bottom:24px; text-align:left }
+.playlist { width:400px; max-height:94dvh; padding:27px 26px 22px; margin:auto; overflow:auto }
+.playlist h2 { font-size:23px; margin-bottom:20px; text-align:left }
+.playlist h2 small { display:inline-block; vertical-align:middle; font-size:13px; font-weight:500; color:var(--muted); margin-left:6px }
 .playlist button { width:100%; display:flex; align-items:center; gap:14px; background:white; border:1px solid var(--line); border-radius:12px; text-align:left; margin:10px 0; padding:10px 14px 10px 10px; font-size:13px; color:var(--muted) }
 .playlist button[aria-pressed=true] { background:#f1f6ff; border-color:#7daaff }
 .playlist button[aria-pressed=true] strong, .playlist button:hover strong { color:var(--blue) }
-.playlist button img { border-radius:6px }
+.playlist button img { border-radius:6px; width:38px; height:auto }
 .playlist strong { font-size:16px; display:block; color:var(--ink); font-weight:600; margin-bottom:4px }
 .playlist .icon { color:var(--blue); margin-left:auto; width:21px; height:21px }
 .playlist p { font-size:14px; color:var(--muted); margin-top:20px; min-height:72px }
@@ -327,10 +328,10 @@ dialog::backdrop { background:#05132cc2; backdrop-filter:blur(4px) }
 }
 @media (max-width:780px) and (orientation:portrait) {
   .player { display:block; width:min(92vw,490px) }
-  .player video { display:block; width:100%; height:53dvh; aspect-ratio:auto }
-  .playlist { width:auto; padding:16px 12px 10px }
+  .player video { display:block; width:100%; height:clamp(45dvh,94dvh - 335px,57dvh); aspect-ratio:auto }
+  .playlist { width:auto; padding:12px 12px 10px; max-height:none }
   .playlist h2 { font-size:18px; margin-bottom:12px }
-  .playlist button { padding:7px 9px; display:flex; flex-direction:row; margin:5px 0; font-size:11px; gap:9px }
+  .playlist button { padding:5px 9px; display:flex; flex-direction:row; margin:5px 0; font-size:11px; gap:9px }
   .playlist button img { width:24px; height:auto; border-radius:3px }
   .playlist strong { font-size:13px; margin:0 }
   .playlist p { margin-top:12px; min-height:0; font-size:13px }

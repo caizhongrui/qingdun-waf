@@ -60,23 +60,31 @@ document.querySelectorAll("[data-os]").forEach(link => {
   });
 });
 
-const copy = document.querySelector(".copy");
-let resetCopy;
-copy.addEventListener("click", async () => {
-  const command = document.querySelector(".terminal code");
-  try {
-    await navigator.clipboard.writeText(command.textContent);
-    copy.textContent = "已复制";
-  } catch {
-    const range = document.createRange();
-    range.selectNodeContents(command);
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    copy.textContent = "请手动复制";
-  }
-  clearTimeout(resetCopy);
-  resetCopy = setTimeout(() => { copy.textContent = "复制"; }, 2500);
+function showDeployment() {
+  if (location.hash === "#docker-deploy") choose(document.querySelector('.systems [data-choice="docker"]'));
+}
+window.addEventListener("hashchange", showDeployment);
+showDeployment();
+
+document.querySelectorAll(".copy").forEach(copy => {
+  const label = copy.textContent;
+  const command = copy.closest(".terminal").querySelector("code");
+  let resetCopy;
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+      copy.textContent = "已复制";
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(command);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copy.textContent = "请手动复制";
+    }
+    clearTimeout(resetCopy);
+    resetCopy = setTimeout(() => { copy.textContent = label; }, 2500);
+  });
 });
 
 const zoom = document.querySelector("#zoom");

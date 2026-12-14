@@ -1,6 +1,6 @@
 # 轻盾 WAF
 
-[项目官网](https://caizhongrui.github.io/qingdun-waf/) · [English](README.en.md) · [下载免安装包](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip) · [版本说明](https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev) · [使用手册](docs/09-development.md) · [Apache-2.0](LICENSE)
+[项目官网](https://caizhongrui.github.io/qingdun-waf/) · [Docker 一键部署](https://caizhongrui.github.io/qingdun-waf/#docker-deploy) · [English](README.en.md) · [下载免安装包](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip) · [版本说明](https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev) · [使用手册](docs/09-development.md) · [Apache-2.0](LICENSE)
 
 轻盾是一款面向网站和 HTTP/JSON API 的自托管 Web 应用防火墙。你可以保留已有反向代理，在同一个控制台为每个站点选择规则、测试匹配条件、处理误报和回滚配置。
 
@@ -8,6 +8,18 @@
 
 > [!IMPORTANT]
 > **v0.2-dev 是预发布版本。** 请先在隔离环境试用。默认管理端口 `9090` 监听所有网卡，首次启动前请限制网络访问。远程管理请配置 [HTTPS 和访问白名单](docs/09-development.md#远程管理和控制台白名单)。不要将检测端口 `9080` 暴露到公网。
+
+## Docker 一键部署
+
+先启动本机 Docker，使用 Compose v2 和 Linux 容器。Linux x86-64、ARM64 或 Apple 芯片 Mac 在终端执行以下命令。可以先[查看启动脚本](website/docker.sh)。
+
+```sh
+curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh
+```
+
+Windows x64 使用 Docker Desktop，[下载启动器](https://caizhongrui.github.io/qingdun-waf/qingdun-docker.cmd)后双击运行。启动器自动下载并校验免安装包，在本机构建镜像和启动容器。打开 [控制台](http://127.0.0.1:9090/)，输入终端显示的登录码。接入 Docker Nginx 时保留终端窗口。
+
+此方式用于已有反向代理，保留 80 和 443。重复启动沿用同一项目和数据卷。已使用其他方式部署的实例不会自动迁移。参见[端口、持久化与离线部署](docs/10-docker.md)。
 
 ![轻盾控制台展示站点流量、拦截趋势和规则分布](docs/implementation/dashboard.png)
 

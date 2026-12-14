@@ -7,6 +7,16 @@ Qingdun is a self-hosted web application firewall for websites and HTTP/JSON API
 > [!IMPORTANT]
 > This is a development preview for isolated testing. The console listens on all interfaces by default. Restrict access to port `9090` before starting it. Configure HTTPS for remote administration and keep the inspection port `9080` off the public internet.
 
+## Docker quick start
+
+Start a local Docker engine with Compose v2 and Linux containers. On Linux x86-64, Linux ARM64 or Apple silicon, review [the launcher](website/docker.sh) and run the following in your terminal.
+
+```sh
+curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh
+```
+
+On Windows x64 with Docker Desktop, download and run the [Windows launcher](https://caizhongrui.github.io/qingdun-waf/qingdun-docker.cmd). The launcher verifies the release archive, builds the image locally and starts the container. Enter the one-time code at [the local console](http://127.0.0.1:9090/). Keep the terminal open while connecting Nginx containers. This mode preserves ports 80 and 443 for your existing proxy. Run it again to reconnect to the same deployment.
+
 ![Qingdun site policy console](docs/implementation/policy.png)
 
 ## Getting started

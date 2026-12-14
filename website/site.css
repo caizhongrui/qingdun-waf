@@ -95,6 +95,8 @@ h1 em { font-style:normal; color:#245af5; letter-spacing:-.04em }
 .ctas { display:flex; justify-content:flex-start; gap:16px; margin-top:33px }
 .platforms { display:flex; justify-content:flex-start; gap:24px; margin-top:26px; color:#5d6f87 }
 .platforms a { gap:7px; font-size:14px; font-weight:500 }
+.platforms [data-os=docker] { color:var(--blue); font-weight:600 }
+.platforms [data-os=docker]:hover { text-decoration:underline }
 .platforms a:last-child .os { width:1.88em; height:1.6em }
 .highlights {
   display:grid; grid-template-columns:repeat(4,1fr); align-items:center; position:relative;
@@ -172,6 +174,11 @@ code { font:14px/1.65 "SFMono-Regular",Consolas,monospace; overflow-wrap:anywher
 .terminal { display:flex; justify-content:space-between; gap:10px; align-items:center; background:#132442; color:white; padding:12px 16px; border-radius:8px; margin-top:8px }
 .copy { color:#aacfff; font-size:14px; white-space:nowrap; flex-shrink:0 }
 .copy:hover { color:white }
+.deploy-links { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; margin-top:10px; font-size:14px }
+.deploy-links span { color:var(--ink); font-weight:600 }
+.deploy-links .link { font-size:inherit; gap:4px }
+.steps small { display:block; margin-top:5px; font-size:13px }
+.steps [data-panel=docker] code { min-width:0; font-size:13px }
 aside { grid-column:1/-1; display:flex; align-items:flex-start; gap:10px; background:#f5f8fd; color:#495e7c; padding:15px 20px; border-radius:10px; font-size:14px; line-height:1.75 }
 aside .icon { color:var(--blue); margin-top:3px }
 #faq { border-top:1px solid var(--line) }
@@ -251,6 +258,7 @@ dialog::backdrop { background:#05132cc2; backdrop-filter:blur(4px) }
   .node>.icon { width:26px; height:26px }
   .line { margin:0 7px }
   .setup { grid-template-columns:1fr; max-width:730px; margin:auto }
+  .setup:has([data-choice=docker][aria-pressed=true]) .steps { order:-1 }
   .package { text-align:center }
   .package .btn { max-width:320px; margin:20px auto 14px }
   .package h3 { font-size:23px }
@@ -275,7 +283,7 @@ dialog::backdrop { background:#05132cc2; backdrop-filter:blur(4px) }
   .pitch p { font-size:clamp(13px,3.65vw,16px); line-height:1.85 }
   .ctas { justify-content:center; gap:12px; margin-top:22px }
   .ctas .btn { min-width:136px; height:46px; font-size:15px; padding:0 17px; gap:8px }
-  .platforms { gap:16px; margin-top:19px; justify-content:center }
+  .platforms { gap:clamp(9px,3vw,16px); margin-top:19px; justify-content:center }
   .platforms a { gap:5px; font-size:12px }
   .hero-art { position:relative; top:auto; left:auto; transform:none; width:min(115%,490px); margin-top:24px }
   .highlights { grid-template-columns:1fr 1fr; padding:17px 0; row-gap:22px; margin-bottom:24px }
@@ -338,7 +346,8 @@ dialog::backdrop { background:#05132cc2; backdrop-filter:blur(4px) }
   .actions { gap:10px }
   .ctas { gap:8px }
   .ctas .btn { min-width:125px; padding:0 12px }
-  .platforms { gap:10px }
+  .platforms { gap:8px; flex-wrap:wrap }
+  .platforms a { gap:3px; font-size:11px }
   .pitch p { font-size:12.5px }
   .highlights span { font-size:11px }
 }

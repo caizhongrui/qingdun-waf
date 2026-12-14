@@ -12,7 +12,7 @@ python3 -m http.server 8010 --bind 127.0.0.1 --directory website
 
 ## 更新与发布
 
-1. 发布新版本时，核对 `website/index.html` 的预览版标识、发行链接、包大小、校验文件、启动命令、规则数量与接入限制。
+1. 发布新版本时，核对 `website/index.html` 的预览版标识、发行链接、包大小、校验文件、启动命令、规则数量与接入限制。更新 `website/docker.sh` 和 `website/qingdun-docker.cmd` 的版本、发行地址、镜像标签及固定 SHA-256，验证新装和旧版目录保护。启动器只负责初次部署与重连。
 2. 只用测试环境的演示数据。替换截图或视频后，检查桌面和手机布局、图片放大、视频播放及关闭、接入方式和启动说明切换。首页分享图为 `website/assets/share.jpg`，尺寸为 1200 × 630。
 3. 合并到 `main` 并同步最新提交后，维护者在仓库根目录执行以下命令。GitHub Pages 从 `gh-pages` 分支根目录发布，保留 `.nojekyll`。仅更新主分支不会触发官网发布。
 

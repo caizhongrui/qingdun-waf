@@ -2,6 +2,28 @@
 
 支持 Docker Compose v2 和 Linux 容器，适配 x86-64 和 ARM64。可在 Linux 主机或使用 Linux 容器的 Docker Desktop 上运行。本开发版适合先在隔离环境验证。
 
+## 从官网一键部署
+
+适用于已有 Nginx 等代理的环境。启动器只部署轻盾，已有代理配置和应用流量保持原状。需要本机 Docker 管理权限、Compose v2 和 Linux 容器。首次启动需要从 GitHub 下载约 59 MiB 的发行包。默认管理端口 9090 监听所有网卡，请先限制访问来源。检测端口仅映射到宿主机的 `127.0.0.1:9080`。远程管理请配置 HTTPS 和白名单。
+
+**Linux x86-64、Linux ARM64、Apple 芯片 Mac** 在 Docker 宿主机上执行下方命令。可先查看[脚本源码](../website/docker.sh)。需要 curl、sha256sum 或 shasum，以及 unzip、bsdtar 或 Python 3 之一。
+
+```sh
+curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh
+```
+
+**Windows x64** 启动 Docker Desktop 并切换到 Linux 容器。[下载 qingdun-docker.cmd](https://caizhongrui.github.io/qingdun-waf/qingdun-docker.cmd)，双击运行。可查看[启动器源码](../website/qingdun-docker.cmd)。
+
+1. 启动器校验 v0.2-dev 发行包的 SHA-256，解压到用户主目录下的 `.qingdun-docker`，使用包内程序在本地构建镜像。无需克隆仓库、安装 Go 或登录镜像仓库。
+2. 打开 [本机控制台](http://127.0.0.1:9090/)，输入终端中 5 分钟内有效的登录码。远程访问时把回环地址换成服务器地址。
+3. 在「站点管理 → 接入站点」选择已有反向代理。接入 Docker Nginx 时保持启动窗口打开，在页面核对容器和配置后再确认接入。关闭窗口后容器继续运行。需要新登录码或再次管理 Nginx 时，用相同账号重新运行启动器。
+
+**管理已部署实例**　项目名为 `qingdun-docker`，数据卷为 `qingdun-docker_data`，默认网络为 `qingdun-docker-apps`。在 `~/.qingdun-docker`（Windows 为 `%USERPROFILE%\.qingdun-docker`）中执行 `docker compose ps` 查看状态、`docker compose stop` 停止、`docker compose start` 恢复。也可直接在该目录运行 `./waf docker-console`（Windows 为 `.\waf.exe docker-console`）重新打开接入窗口。
+
+**端口占用**　若 9090 或 9080 已被使用，在上述目录的 `.env` 中保留原配置，另起一行设置 `QD_ADMIN_PORT=19090` 或 `QD_CHECK_PORT=19080`。需要限制为本机管理时可追加 `QD_ADMIN_IP=127.0.0.1`。修改后在该目录执行 `docker compose up -d` 并重新打开启动器。切勿让两个实例共用数据卷。
+
+**已有部署**　请沿用原部署目录和项目名。一键部署不会把其他项目的数据迁移过来。要由轻盾直接接收 HTTPS，请使用下方源码或分平台 Docker 包的部署方式。下载受限时，可完整解压统一离线包后启动。
+
 ## 已有反向代理
 
 [统一免安装包](12-proxies.md) 的 `compose.yaml` 已保留原有 80 和 443。在 Docker 宿主机完整解压，打开「启动 Docker 轻盾」（Windows 选 `.cmd`，Mac 选 `.command`，Linux 选 `.sh`）。启动程序会启动或连接本项目的轻盾容器，显示控制台地址及登录码。接入过程中保留窗口。使用已有的 Nginx 容器时，按[页面接入向导](11-nginx.md#已有-docker-nginx)选择容器和可信网络即可，可跳过下方的手动网络配置与启动命令。支持 Nginx、OpenResty、Traefik、HAProxy 和 Envoy。其他容器不能用本机的回环地址连接轻盾。请配置独立的可信网络。

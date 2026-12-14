@@ -1,0 +1,107 @@
+// Local Traefik middleware. HTTP is sent directly to the trusted detector.
+package qingdun
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"strings"
+	"time"
+)
+
+type Config struct {
+	Site     string `json:"site"`
+	Detector string `json:"detector"`
+}
+
+func CreateConfig() *Config { return &Config{Detector: "127.0.0.1:9080"} }
+
+type handler struct {
+	next   http.Handler
+	site   string
+	url    string
+	client *http.Client
+}
+
+func New(ctx context.Context, next http.Handler, config *Config, name string) (http.Handler, error) {
+	host, _, err := net.SplitHostPort(config.Detector)
+	if err != nil || net.ParseIP(host) == nil || config.Site == "" {
+		return nil, fmt.Errorf("invalid Qingdun site or detector address")
+	}
+	client := &http.Client{Timeout: 100 * time.Millisecond, Transport: &http.Transport{MaxIdleConnsPerHost: 16},
+		CheckRedirect: func(req *http.Request, via []*http.Request) error { return http.ErrUseLastResponse }}
+	return &handler{next, config.Site, "http://" + config.Detector + "/_qingdun/v1/inspect", client}, nil
+}
+
+func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	ip, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		h.next.ServeHTTP(w, r)
+		return
+	}
+	var body []byte
+	if r.Body != nil && r.Body != http.NoBody {
+		body, err = io.ReadAll(io.LimitReader(r.Body, 1048577))
+		if err != nil {
+			http.Error(w, "Incomplete request", 400)
+			return
+		}
+		r.Body = io.NopCloser(io.MultiReader(bytes.NewReader(body), r.Body))
+		if len(body) > 1048576 {
+			log.Print("Qingdun request exceeds buffer, fail-open")
+			h.next.ServeHTTP(w, r)
+			return
+		}
+	}
+	req, err := http.NewRequestWithContext(r.Context(), "POST", h.url, bytes.NewReader(body))
+	if err != nil {
+		h.next.ServeHTTP(w, r)
+		return
+	}
+	req.Host = "qingdun-detector.invalid"
+	for k, v := range r.Header {
+		key := strings.ToLower(k)
+		if strings.HasPrefix(key, "x-qingdun-") || key == "connection" || key == "expect" || key == "upgrade" || key == "transfer-encoding" || key == "content-length" || key == "host" {
+			continue
+		}
+		for _, s := range v {
+			req.Header.Add(k, s)
+		}
+	}
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	req.Header.Set("X-Qingdun-Site", h.site)
+	req.Header.Set("X-Qingdun-IP", ip)
+	req.Header.Set("X-Qingdun-Method", r.Method)
+	req.Header.Set("X-Qingdun-Scheme", scheme)
+	req.Header.Set("X-Qingdun-Protocol", r.Proto)
+	req.Header.Set("X-Qingdun-Uri", r.URL.RequestURI())
+	res, err := h.client.Do(req)
+	if err == nil {
+		text, readErr := io.ReadAll(io.LimitReader(res.Body, 4097))
+		res.Body.Close()
+		id := res.Header.Get("X-WAF-Request-ID")
+		if readErr == nil && len(text) <= 4096 && id != "" {
+			if res.Header.Get("X-Qingdun-Decision") == "deny" && res.StatusCode >= 400 {
+				w.Header().Set("X-WAF-Request-ID", id)
+				w.Header().Set("Cache-Control", "no-store")
+				w.Header().Set("Content-Type", res.Header.Get("Content-Type"))
+				w.WriteHeader(res.StatusCode)
+				w.Write(text)
+				return
+			}
+			if res.Header.Get("X-Qingdun-Decision") == "allow" && res.StatusCode == 204 {
+				h.next.ServeHTTP(w, r)
+				return
+			}
+		}
+	}
+	log.Print("Qingdun detector unavailable, fail-open")
+	h.next.ServeHTTP(w, r)
+}

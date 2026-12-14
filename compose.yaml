@@ -1,0 +1,38 @@
+services:
+  waf:
+    image: ${QD_IMAGE:-qingdun-waf:0.2-dev}
+    build:
+      context: .
+      args:
+        GOPROXY: ${GOPROXY:-https://proxy.golang.org,direct}
+    pull_policy: never
+    restart: unless-stopped
+    command:
+      - serve
+      - -docker
+      - -bind=0.0.0.0
+      - -https-port=8443
+      - -admin-port=${QD_ADMIN_PORT:-9090}
+      - -admin-host=${QD_ADMIN_HOST:-}
+      - -admin-cert=${QD_ADMIN_CERT:-}
+      - -admin-key=${QD_ADMIN_KEY:-}
+    ports:
+      - "${QD_ADMIN_IP:-0.0.0.0}:${QD_ADMIN_PORT:-9090}:${QD_ADMIN_PORT:-9090}"
+      - "${QD_HTTPS_IP:-0.0.0.0}:${QD_HTTPS_PORT:-443}:8443"
+    expose:
+      - "9080"
+    networks: [apps]
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+volumes:
+  data:
+networks:
+  apps:
+    name: ${QD_NETWORK:-qingdun-apps}
+    external: ${QD_EXTERNAL_NETWORK:-false}

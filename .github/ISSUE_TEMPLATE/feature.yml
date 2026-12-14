@@ -1,0 +1,17 @@
+name: 功能建议
+description: 描述希望支持的场景或操作
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 在什么场景下遇到了什么问题？
+      description: 请使用示例数据，省略生产环境信息。
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 期望如何操作，怎样判断功能满足需求？
+    validations:
+      required: true

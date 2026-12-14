@@ -1,0 +1,13 @@
+# Append under static_resources.clusters
+- name: qingdun
+  type: STATIC
+  connect_timeout: 0.100s
+  load_assignment:
+    cluster_name: qingdun
+    endpoints:
+    - lb_endpoints:
+      - endpoint:
+          address:
+            socket_address:
+              address: "__ADDRESS__"
+              port_value: __PORT__

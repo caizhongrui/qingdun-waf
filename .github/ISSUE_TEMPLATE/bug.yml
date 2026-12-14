@@ -1,0 +1,33 @@
+name: 问题反馈
+description: 报告安装、接入、规则或控制台中的问题
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: 请勿公开提交安全漏洞、密码、登录码、密钥、客户域名或原始请求。安全问题请查看 [SECURITY.md](https://github.com/caizhongrui/qingdun-waf/blob/main/SECURITY.md)。
+  - type: input
+    id: version
+    attributes:
+      label: 轻盾版本与运行平台
+      placeholder: v0.2-dev，Linux ARM64，Docker Compose
+    validations:
+      required: true
+  - type: input
+    id: integration
+    attributes:
+      label: 接入方式与代理版本
+      placeholder: Docker Nginx 1.30.8，njs 1.0.2
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 如何复现
+      description: 使用示例域名和脱敏数据说明最少操作步骤。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 预期和实际结果
+      description: 如有报错，请只附经过脱敏的必要片段。
+    validations:
+      required: true

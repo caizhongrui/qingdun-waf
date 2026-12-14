@@ -1,0 +1,36 @@
+# Place in http_filters, before envoy.filters.http.router. Use on a dedicated listener.
+- name: envoy.filters.http.lua
+  typed_config:
+    "@type": type.googleapis.com/envoy.extensions.filters.http.lua.v3.Lua
+    default_source_code:
+      inline_string: |
+        function envoy_on_request(h)
+          local req = h:headers()
+          local src = h:streamInfo():downstreamDirectRemoteAddress()
+          local ip = src:match("^%[([^%]]+)%]") or src:match("^([^:]+):")
+          local host = (req:get(":authority") or ""):lower():gsub(":%d+$", "")
+          if host ~= "__SITE__" then return end
+          local fields = {
+            [":method"]="POST", [":path"]="/_qingdun/v1/inspect", [":authority"]="qingdun-detector.invalid",
+            ["x-qingdun-site"]="__SITE__", ["x-qingdun-ip"]=ip, ["x-qingdun-scheme"]=req:get(":scheme"),
+            ["x-qingdun-method"]=req:get(":method"), ["x-qingdun-uri"]=req:get(":path"),
+            ["x-qingdun-protocol"]=h:streamInfo():protocol()
+          }
+          for k,v in pairs(req) do
+            if k:sub(1,1) ~= ":" and k:sub(1,10) ~= "x-qingdun-" and k ~= "content-length" and k ~= "transfer-encoding" and k ~= "expect" then
+              if fields[k] then
+                if type(fields[k]) == "string" then fields[k]={fields[k]} end
+                table.insert(fields[k],v)
+              else fields[k]=v end
+            end
+          end
+          local b = h:body()
+          local body = b and b:getBytes(0,b:length()) or ""
+          local result, text = h:httpCall("qingdun", fields, body, 100)
+          if result["x-waf-request-id"] and result["x-qingdun-decision"]=="deny" then
+            h:respond({[":status"]=result[":status"],["content-type"]=result["content-type"],
+                       ["x-waf-request-id"]=result["x-waf-request-id"],["cache-control"]="no-store"},text)
+          elseif result["x-qingdun-decision"] ~= "allow" then
+            h:logWarn("Qingdun detector unavailable, fail-open")
+          end
+        end

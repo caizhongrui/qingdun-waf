@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) exe="$root/artifacts/amd64/waf" ;;
+    Linux-aarch64|Linux-arm64) exe="$root/artifacts/arm64/waf" ;;
+    Darwin-arm64) exe="$root/artifacts/macos/waf" ;;
+    *) echo "支持 Linux x86-64、Linux ARM64 和 Apple 芯片 Mac。Windows 请运行 waf.exe。" >&2; exit 1 ;;
+esac
+exec "$exe" "$@"

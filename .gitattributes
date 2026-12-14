@@ -1,0 +1,12 @@
+* text=auto
+*.go text eol=lf
+*.sh text eol=lf
+*.command text eol=lf
+packaging/portable/waf text eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.zip binary
+*.sql text eol=lf
+prototype/index.html text eol=lf
+prototype/index.html linguist-generated=true
+internal/connect/njs_*.tsv linguist-generated=true

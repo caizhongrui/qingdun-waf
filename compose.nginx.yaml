@@ -1,0 +1,7 @@
+# docker compose -f compose.yaml -f compose.nginx.yaml up -d --build
+# Keep 80/443 and every application port with the customer's Nginx.
+services:
+  waf:
+    ports: !override
+      - "${QD_ADMIN_IP:-0.0.0.0}:${QD_ADMIN_PORT:-9090}:${QD_ADMIN_PORT:-9090}"
+      - "127.0.0.1:${QD_CHECK_PORT:-9080}:9080"

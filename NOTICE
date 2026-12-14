@@ -1,0 +1,12 @@
+Qingdun WAF (轻盾 WAF)
+Copyright 2026 Qingdun WAF contributors
+
+https://github.com/caizhongrui/qingdun-waf
+
+This product uses Coraza, OWASP Core Rule Set and SQLite.
+Third-party components retain their respective copyright and license terms.
+The distribution includes Go dependency notices in THIRD_PARTY_NOTICES.txt.
+The offline console includes Lucide artwork, the Go WebAssembly runtime,
+Coraza and OWASP CRS. Their notices are embedded in prototype/index.html.
+The NGINX public keys in internal/connect/keys are used for verification.
+NGINX and its njs module are not bundled in this release.

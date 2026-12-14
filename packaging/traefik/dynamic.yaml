@@ -1,0 +1,7 @@
+http:
+  middlewares:
+    qingdun-__LABEL__:
+      plugin:
+        qingdun:
+          site: "__SITE__"
+          detector: "__DETECTOR__"

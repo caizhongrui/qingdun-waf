@@ -1,0 +1,4 @@
+experimental:
+  localPlugins:
+    qingdun:
+      moduleName: local/qingdun

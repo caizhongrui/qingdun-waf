@@ -49,7 +49,9 @@ func TestPanelBoundaries(t *testing.T) {
 	}
 	main := filepath.Join(confDir, "nginx.conf")
 	vh := filepath.Join(sites, "portal.conf")
-	common := filepath.Join(sites, "well-known", "portal.conf")
+	// A certificate include with the product name must still be checked as
+	// read-only input, including the stale and hidden-upstream cases below.
+	common := filepath.Join(sites, "well-known", "qingdun-portal.conf")
 	bin := filepath.Join(root, "nginx-test")
 	write(bin, "#!/bin/sh\nexit 0\n")
 	if err = os.Chmod(bin, 0700); err != nil {

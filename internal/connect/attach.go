@@ -259,6 +259,11 @@ func (p *Plan) nginx() error {
 				continue
 			}
 			if strings.Contains(line, "qingdun") {
+				if len(v.words) == 2 && panelSnippet(v.words[1], o.panelDir) {
+					if _, checked := l.files[v.words[1]]; checked {
+						continue
+					}
+				}
 				return errors.New("发现不同的轻盾接入配置，已停止重复写入")
 			}
 		}

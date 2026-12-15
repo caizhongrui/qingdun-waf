@@ -161,4 +161,4 @@ docker compose -f compose.yaml -f compose.nginx.yaml exec waf waf console
 
 Nginx 在另一个容器时，两个容器使用同一受控网络并分配稳定的内部地址。将 `access.conf` 里的检测地址改为轻盾的容器内网 IP 和 9080 端口，把 Nginx 容器的来源 IPv4 登记到站点。可按 `10-docker.md` 中的 `QD_NETWORK` 和 `QD_EXTERNAL_NETWORK` 设置共享网络。应用只需让 Nginx 能访问。Nginx 的启动、健康检查及重启策略不要依赖轻盾。
 
-源码验收可在独立测试机上执行 `QD_IMAGE=qingdun-waf:0.2-dev.1 sh tests/nginx/run.sh`，需已有轻盾镜像、Docker、Go、Node、playwright-core 和 Chrome。测试仅创建临时容器，使用回环管理端口 19971 和随机业务端口。
+源码验收可在独立测试机上执行 `QD_IMAGE=qingdun-waf:0.2-dev.4 sh tests/nginx/run.sh`，需已有轻盾镜像、Docker、Go、Node、playwright-core 和 Chrome。测试仅创建临时容器，使用回环管理端口 19971 和随机业务端口。

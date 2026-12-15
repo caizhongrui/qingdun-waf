@@ -42,6 +42,17 @@ func hasUpstream(b *block) bool {
 	return false
 }
 
+// Site names and parent directories may themselves contain "qingdun".
+// Only these two Baota snippet directories are exempt from the name check
+// after the file has been read and validated by checkPanelIncludes.
+func panelSnippet(path, panel string) bool {
+	if panel == "" || !filepath.IsAbs(path) || filepath.Ext(path) != ".conf" {
+		return false
+	}
+	dir := filepath.Dir(path)
+	return dir == filepath.Join(panel, "well-known") || dir == filepath.Join(filepath.Dir(panel), "rewrite")
+}
+
 // A Baota certificate or rewrite snippet can live outside nginx/conf.
 // Treat it as read-only input to the preview, never as an edit target.
 func checkPanelIncludes(server *block, panel, base string, files map[string]string) error {
@@ -55,7 +66,7 @@ func checkPanelIncludes(server *block, panel, base string, files map[string]stri
 				return bad
 			}
 			path := inc.words[1]
-			if strings.Contains(path, "qingdun-") {
+			if strings.Contains(path, "qingdun-") && !panelSnippet(path, panel) {
 				continue
 			} // verified against managed files in Plan.nginx
 			if !filepath.IsAbs(path) {

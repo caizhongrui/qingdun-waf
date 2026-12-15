@@ -1,7 +1,7 @@
 {
-  "version": "v0.2-dev.1",
-  "sha256": "9b21fcc7d56f58f35d4f84314b4c772aa632200b78b02dc5773062998e66c92e",
-  "size": 61786178,
+  "version": "v0.2-dev.4",
+  "size": 62426832,
+  "sha256": "e87d1f208d02624961760242dbc076013f9252a85d9b569444f806c367248a67",
   "configSchema": 7,
   "eventSchema": 3
 }

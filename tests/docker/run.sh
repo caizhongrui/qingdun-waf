@@ -2,7 +2,7 @@
 # Run against a locally built image in a disposable Compose project.
 set -eu
 cd "$(dirname "$0")/../.."
-export QD_IMAGE="${QD_IMAGE:-qingdun-waf:0.2-dev.1}"
+export QD_IMAGE="${QD_IMAGE:-qingdun-waf:0.2-dev.4}"
 docker image inspect "$QD_IMAGE" >/dev/null
 export QD_TEST_DIR=$(mktemp -d "/tmp/qd-docker.XXXXXXXX")
 export COMPOSE_PROJECT_NAME="qdtest$(basename "$QD_TEST_DIR"|cut -d. -f2|tr '[:upper:]' '[:lower:]')"

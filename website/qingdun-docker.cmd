@@ -22,10 +22,10 @@ if errorlevel 1 (
 
 powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
   "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue';" ^
-  "$url = 'https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/qingdun-waf.zip';" ^
-  "$digest = '9b21fcc7d56f58f35d4f84314b4c772aa632200b78b02dc5773062998e66c92e';" ^
+  "$url = 'https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf.zip';" ^
+  "$digest = 'e87d1f208d02624961760242dbc076013f9252a85d9b569444f806c367248a67';" ^
   "$root = Join-Path $env:USERPROFILE '.qingdun-docker';" ^
-  "$exists = Test-Path -LiteralPath $root; $upgrade = $false; $release = 'v0.2-dev.1';" ^
+  "$exists = Test-Path -LiteralPath $root; $upgrade = $false; $release = 'v0.2-dev.4';" ^
   "if ($exists) {" ^
   "  if ((Get-Item -Force -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw '安装目录无效。' };" ^
   "  $installed = (Get-Content -LiteralPath (Join-Path $root '.bundle-sha256') -Raw).Trim();" ^
@@ -41,8 +41,8 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
   "  [IO.Directory]::CreateDirectory($tmp) | Out-Null;" ^
   "  try {" ^
   "    $zip = Join-Path $tmp 'bundle.zip';" ^
-  "    Write-Host '准备下载轻盾 v0.2-dev.1 免安装包（58.9 MiB）…';" ^
-  "    $mode = $env:QD_GITHUB_PROXY; $bytes = 61786178;" ^
+  "    Write-Host '准备下载轻盾 v0.2-dev.4 免安装包（59.5 MiB）…';" ^
+  "    $mode = $env:QD_GITHUB_PROXY; $bytes = 62426832;" ^
   "    if (!$mode -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) {" ^
   "      Write-Host '加速仅用于下载公开安装包，先试 gh-proxy.com，再试 ghproxy.net，连接失败后回到 GitHub。';" ^
   "      [Console]::Write('是否使用第三方 GitHub 代理加速下载？[y/N] '); $mode = [Console]::ReadLine();" ^
@@ -85,7 +85,7 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
   "    Add-Type -AssemblyName System.IO.Compression.FileSystem;" ^
   "    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp);" ^
   "    $src = Join-Path $tmp 'qingdun';" ^
-  "    Set-Content -LiteralPath (Join-Path $src '.env') -Encoding Ascii -Value @('COMPOSE_PROJECT_NAME=qingdun-docker','QD_NETWORK=qingdun-docker-apps','QD_IMAGE=qingdun-docker:0.2-dev.1');" ^
+  "    Set-Content -LiteralPath (Join-Path $src '.env') -Encoding Ascii -Value @('COMPOSE_PROJECT_NAME=qingdun-docker','QD_NETWORK=qingdun-docker-apps','QD_IMAGE=qingdun-docker:0.2-dev.4');" ^
   "    Set-Content -LiteralPath (Join-Path $src '.bundle-sha256') -Encoding Ascii -Value $digest;" ^
   "    if ($upgrade) {" ^
   "      & (Join-Path $src 'waf.exe') upgrade --docker --bundle $zip --sha256 $digest;" ^

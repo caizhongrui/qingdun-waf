@@ -1,6 +1,6 @@
 services:
   waf:
-    image: ${QD_IMAGE:-qingdun-waf:0.2-dev.1}
+    image: ${QD_IMAGE:-qingdun-waf:0.2-dev.4}
     build:
       context: .
       args:

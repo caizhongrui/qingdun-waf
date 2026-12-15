@@ -128,7 +128,9 @@ def docker_bundle(staging):
     (folder / "Dockerfile").write_text(
         "FROM scratch AS package\n" + stage + "FROM scratch\n" + runtime)
     (folder / ".dockerignore").write_text("**\n!artifacts/\n!artifacts/**\n")
-    compose = (ROOT / "compose.yaml").read_text().replace("qingdun-waf:0.2-dev.1", "qingdun-waf:" + VERSION[1:])
+    compose = (ROOT / "compose.yaml").read_text()
+    if "QD_IMAGE:-qingdun-waf:" + VERSION[1:] + "}" not in compose:
+        raise ValueError("Update the default Compose image tag to match " + VERSION)
     compose = compose[:compose.index("    build:")] + "    build: .\n" + compose[compose.index("    pull_policy:"):]
     (folder / "compose.yaml").write_text(compose)
     plugin_files(folder)

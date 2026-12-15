@@ -96,7 +96,7 @@ install_bundle() (
         cp "$QD_BUNDLE" bundle.zip
     else
         downloading=yes
-        printf '%s\n' '准备下载轻盾 v0.2-dev.1 免安装包（58.9 MiB）…'
+        printf '%s\n' '准备下载轻盾 v0.2-dev.4 免安装包（59.5 MiB）…'
         [ ! -L "$partial" ] || fail '下载缓存不能是符号链接。'
         if [ -f "$partial" ]; then mv "$partial" bundle.zip; fi
         download_bundle
@@ -121,7 +121,7 @@ install_bundle() (
         exit 0
     fi
     printf '%s\n' 'COMPOSE_PROJECT_NAME=qingdun-docker' 'QD_NETWORK=qingdun-docker-apps' \
-        'QD_IMAGE=qingdun-docker:0.2-dev.1' >qingdun/.env
+        'QD_IMAGE=qingdun-docker:0.2-dev.4' >qingdun/.env
     printf '%s\n' "$digest" >qingdun/.bundle-sha256
     [ ! -e "$root" ] && [ ! -L "$root" ] || fail '安装目录已存在，请勿同时运行多个启动器。'
     mv qingdun "$root"
@@ -230,10 +230,10 @@ start_service() (
 )
 
 main() {
-    release='v0.2-dev.1'
-    url='https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/qingdun-waf.zip'
-    digest='9b21fcc7d56f58f35d4f84314b4c772aa632200b78b02dc5773062998e66c92e'
-    bytes=61786178
+    release='v0.2-dev.4'
+    url='https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf.zip'
+    digest='e87d1f208d02624961760242dbc076013f9252a85d9b569444f806c367248a67'
+    bytes=62426832
     case "$(uname -s)-$(uname -m)" in
         Linux-x86_64|Linux-aarch64|Linux-arm64|Darwin-arm64) ;;
         *) fail '支持 Linux x86-64、Linux ARM64 和 Apple 芯片 Mac。Windows 请使用 qingdun-docker.cmd。' ;;

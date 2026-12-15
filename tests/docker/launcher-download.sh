@@ -6,6 +6,8 @@ trap 'rm -rf "$work"' EXIT
 export HOME="$work/test user" PATH="$work/bin:$PATH"
 mkdir -p "$HOME" "$work/bin"
 unset QD_GITHUB_PROXY
+expected_version=$(python3 -c 'import json; print(json.load(open("website/updates.json"))["version"])')
+export expected_version
 python3 - "$work" <<'PY'
 import hashlib
 import pathlib
@@ -30,7 +32,7 @@ cat >"$work/bin/curl" <<'SH'
 set -eu
 case " $* " in *" -C - "*) ;; *) exit 99;; esac
 for url in "$@"; do :; done
-release=https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/qingdun-waf.zip
+release=https://github.com/caizhongrui/qingdun-waf/releases/download/$expected_version/qingdun-waf.zip
 echo "$url" >>"$HOME/sources"
 case "$scenario" in
     timeout) head -c 40 "$fixture" >bundle.zip; exit 28 ;;

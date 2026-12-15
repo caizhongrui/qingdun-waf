@@ -7,6 +7,20 @@ fail() {
     exit 1
 }
 
+# Probe once, before downloading. Do not retry a failed up with another CLI.
+compose_supported() {
+    version=$("$@" version --short 2>/dev/null) || return 1
+    printf '%s\n' "$version" | grep -Eq '^(Docker Compose version )?v?([2-9]|[1-9][0-9]+)\.[0-9]+\.[0-9]+([-+][a-zA-Z0-9.+_-]+)?$'
+}
+
+compose() {
+    if [ "$compose_mode" = plugin ]; then
+        docker compose "$@"
+    else
+        docker-compose "$@"
+    fi
+}
+
 verify() {
     if command -v sha256sum >/dev/null 2>&1; then
         result=$(sha256sum "$1")
@@ -96,7 +110,7 @@ install_bundle() (
         cp "$QD_BUNDLE" bundle.zip
     else
         downloading=yes
-        printf '%s\n' '准备下载轻盾 v0.2-dev.4 免安装包（59.5 MiB）…'
+        printf '%s\n' '准备下载轻盾 v0.2-dev.5 免安装包（59.5 MiB）…'
         [ ! -L "$partial" ] || fail '下载缓存不能是符号链接。'
         if [ -f "$partial" ]; then mv "$partial" bundle.zip; fi
         download_bundle
@@ -121,7 +135,7 @@ install_bundle() (
         exit 0
     fi
     printf '%s\n' 'COMPOSE_PROJECT_NAME=qingdun-docker' 'QD_NETWORK=qingdun-docker-apps' \
-        'QD_IMAGE=qingdun-docker:0.2-dev.4' >qingdun/.env
+        'QD_IMAGE=qingdun-docker:0.2-dev.5' >qingdun/.env
     printf '%s\n' "$digest" >qingdun/.bundle-sha256
     [ ! -e "$root" ] && [ ! -L "$root" ] || fail '安装目录已存在，请勿同时运行多个启动器。'
     mv qingdun "$root"
@@ -187,7 +201,7 @@ start_service() (
     valid_port "$check" || fail '检测端口 QD_CHECK_PORT 需为 1 到 65535 之间的整数。'
     [ "$admin" != 9080 ] && [ "$admin" != 8443 ] || fail '管理端口不能使用容器内的 9080 或 8443。'
     [ "$admin" != "$check" ] || fail '管理端口和检测端口不能相同。'
-    running=$(docker compose ps --status running -q waf) || fail '无法查询轻盾容器，请检查 Docker 和 .env。'
+    running=$(compose ps --status running -q waf) || fail '无法查询轻盾容器，请检查 Docker 和 .env。'
     if [ -n "$running" ]; then
         printf '%s\n' '轻盾已在运行，沿用现有端口。'
         exit 0
@@ -197,7 +211,7 @@ start_service() (
     build=--build
     while :; do
         printf '正在启动轻盾，管理端口 %s，本机检测端口 %s…\n' "$admin" "$check"
-        if report=$(QD_ADMIN_PORT="$admin" QD_CHECK_PORT="$check" docker compose up -d "$build" waf 2>&1); then break; fi
+        if report=$(QD_ADMIN_PORT="$admin" QD_CHECK_PORT="$check" compose up -d "$build" waf 2>&1); then break; fi
         conflict=$(printf '%s\n' "$report" | grep -Ei 'port is already allocated|address already in use|ports are not available|forbidden by its access permissions' || :)
         if printf '%s\n' "$conflict" | grep -Eq "[: ]$admin([^0-9]|$)"; then
             choose_port 管理端口 "$admin" "$check" 19090 QD_ADMIN_PORT
@@ -230,10 +244,10 @@ start_service() (
 )
 
 main() {
-    release='v0.2-dev.4'
-    url='https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf.zip'
-    digest='e87d1f208d02624961760242dbc076013f9252a85d9b569444f806c367248a67'
-    bytes=62426832
+    release='v0.2-dev.5'
+    url='https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.5/qingdun-waf.zip'
+    digest='e8367c87862eef3ddc038fb5ed80635ae2ad53394ea67da4fc7f688b00e86210'
+    bytes=62432809
     case "$(uname -s)-$(uname -m)" in
         Linux-x86_64|Linux-aarch64|Linux-arm64|Darwin-arm64) ;;
         *) fail '支持 Linux x86-64、Linux ARM64 和 Apple 芯片 Mac。Windows 请使用 qingdun-docker.cmd。' ;;
@@ -245,7 +259,14 @@ main() {
     unset QD_IMAGE QD_NETWORK QD_EXTERNAL_NETWORK
     cd "$HOME"
     command -v docker >/dev/null 2>&1 || fail '请先安装并启动 Docker。'
-    docker compose version >/dev/null 2>&1 || fail '请先安装 Docker Compose v2。'
+    if compose_supported docker compose; then
+        compose_mode=plugin
+    elif command -v docker-compose >/dev/null 2>&1 && compose_supported docker-compose; then
+        compose_mode=standalone
+        printf '%s\n' '已识别独立版 Docker Compose，将使用 docker-compose。'
+    else
+        fail '未检测到可用的 Docker Compose v2 或更高版本。请检查 docker compose version 或 docker-compose version。'
+    fi
     os=$(docker info --format '{{.OSType}}') || fail '无法连接 Docker，请启动服务并检查当前用户的权限。'
     [ "$os" = linux ] || fail '请将 Docker 切换到 Linux 容器模式。'
     if [ ! -e "$root" ] && [ ! -L "$root" ]; then

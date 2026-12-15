@@ -1,6 +1,6 @@
 # Qingdun WAF
 
-[Website (Chinese)](https://caizhongrui.github.io/qingdun-waf/) · [简体中文](README.md) · [Download v0.2-dev.4](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf.zip) · [SHA-256](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/SHA256SUMS) · [Apache-2.0](LICENSE)
+[Website (Chinese)](https://caizhongrui.github.io/qingdun-waf/) · [简体中文](README.md) · [Download v0.2-dev.5](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.5/qingdun-waf.zip) · [SHA-256](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.5/SHA256SUMS) · [Apache-2.0](LICENSE)
 
 Qingdun is a self-hosted web application firewall for websites and HTTP/JSON APIs. It packages a Chinese-language console, [Coraza](https://github.com/corazawaf/coraza), [OWASP CRS](https://github.com/coreruleset/coreruleset) and SQLite into a Go program. Each site has its own rules, access controls and event history.
 
@@ -9,7 +9,7 @@ Qingdun is a self-hosted web application firewall for websites and HTTP/JSON API
 
 ## Docker quick start
 
-Start a local Docker engine with Compose v2 and Linux containers. On Linux x86-64, Linux ARM64 or Apple silicon, review [the launcher](website/docker.sh) and run the following in your terminal.
+Start a local Docker engine with Linux containers. Qingdun detects either `docker compose` or standalone `docker-compose` (Compose v2 or later). On Linux x86-64, Linux ARM64 or Apple silicon, review [the launcher](website/docker.sh) and run the following in your terminal.
 
 ```sh
 curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh
@@ -33,7 +33,7 @@ For a custom deployment, use `docker ps` to find the Qingdun container and subst
 
 ## Getting started
 
-Extract the [portable archive](https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev.4) and keep the `artifacts` directory intact. To run a local-only console, use `./waf console -admin-bind 127.0.0.1` on Linux x86-64, Linux ARM64 or Apple silicon. On Windows x64, use `.\waf.exe console -admin-bind 127.0.0.1` in PowerShell.
+Extract the [portable archive](https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev.5) and keep the `artifacts` directory intact. To run a local-only console, use `./waf console -admin-bind 127.0.0.1` on Linux x86-64, Linux ARM64 or Apple silicon. On Windows x64, use `.\waf.exe console -admin-bind 127.0.0.1` in PowerShell.
 
 1. Open the console URL printed in the terminal (default `http://127.0.0.1:9090/`) and enter the one-time code. The code expires after five minutes.
 2. Select **站点管理 → 接入站点** to add your test site. Choose a proxy integration or let Qingdun forward traffic. Review the proposed changes before applying them.

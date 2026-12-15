@@ -31,13 +31,20 @@ type containerInfo struct {
 	Mounts          []struct{ Type, Name, Destination string }
 	NetworkSettings struct{ Networks map[string]json.RawMessage }
 }
-type dockerHost struct{ root, bin, project string }
+type dockerHost struct {
+	root    string
+	cli     connect.Compose
+	project string
+}
 
 func (h dockerHost) call(args ...string) (string, error) {
-	return command(3*time.Minute, h.root, h.bin, args...)
+	return command(3*time.Minute, h.root, h.cli.Docker, args...)
 }
 func (h dockerHost) compose(args ...string) (string, error) {
-	return h.call(append([]string{"compose", "-p", h.project, "-f", "compose.yaml"}, args...)...)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	args = append([]string{"-p", h.project, "-f", "compose.yaml"}, args...)
+	return commandOutput(h.root, h.cli.Command(ctx, args...))
 }
 func (h dockerHost) inspect() (containerInfo, error) {
 	var c containerInfo
@@ -126,7 +133,7 @@ func (h dockerHost) backup(id, dst string) error {
 	defer f.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, h.bin, "cp", id+":/data/.", "-")
+	cmd := exec.CommandContext(ctx, h.cli.Docker, "cp", id+":/data/.", "-")
 	cmd.Dir = h.root
 	cmd.Stdout = f
 	if err = cmd.Run(); err != nil {
@@ -159,7 +166,7 @@ func (h dockerHost) backup(id, dst string) error {
 }
 func (h dockerHost) client(id string) runner {
 	return func(args ...string) (string, error) {
-		return command(10*time.Second, h.root, h.bin, append([]string{"exec", id, "waf"}, args...)...)
+		return command(10*time.Second, h.root, h.cli.Docker, append([]string{"exec", id, "waf"}, args...)...)
 	}
 }
 func upgradeDocker(root, stage, candidate, bundle, hash, current, next string) error {
@@ -172,7 +179,7 @@ func upgradeDocker(root, stage, candidate, bundle, hash, current, next string) e
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	bin, err := connect.LocalDocker(ctx)
+	cli, err := connect.LocalCompose(ctx)
 	if err != nil {
 		return err
 	}
@@ -181,7 +188,7 @@ func upgradeDocker(root, stage, candidate, bundle, hash, current, next string) e
 	if err := os.Setenv("DOCKER_BUILDKIT", "1"); err != nil {
 		return err
 	}
-	return (dockerHost{root, bin, "qingdun-docker"}).upgrade(stage, candidate, bundle, hash, current, next)
+	return (dockerHost{root, cli, "qingdun-docker"}).upgrade(stage, candidate, bundle, hash, current, next)
 }
 
 func (h dockerHost) upgrade(stage, candidate, bundle, hash, current, next string) error {

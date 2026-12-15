@@ -184,11 +184,14 @@ type runner func(...string) (string, error)
 func command(timeout time.Duration, dir, bin string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, bin, args...)
+	return commandOutput(dir, exec.CommandContext(ctx, bin, args...))
+}
+
+func commandOutput(dir string, cmd *exec.Cmd) (string, error) {
 	cmd.Dir = dir
 	data, err := cmd.Output()
 	if err != nil {
-		return "", fmt.Errorf("%s 执行失败 %w", filepath.Base(bin), err)
+		return "", fmt.Errorf("%s 执行失败 %w", filepath.Base(cmd.Path), err)
 	}
 	return strings.TrimSpace(string(data)), nil
 }

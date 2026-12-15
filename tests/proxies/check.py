@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import json, os, secrets, subprocess, http.client, time, textwrap, sys
 
-IMAGE=os.getenv("QD_IMAGE","qingdun-waf:0.2-dev.4")
+IMAGE=os.getenv("QD_IMAGE","qingdun-waf:0.2-dev.5")
 PROXIES={"openresty":"openresty/openresty:alpine","traefik":"traefik:v3.5","haproxy":"haproxy:3.2-alpine","envoy":"envoyproxy/envoy:v1.35-latest"}
 auto="--auto" in sys.argv
 names=[x for x in sys.argv[1:] if x!="--auto"] or (["haproxy","envoy","traefik"] if auto else list(PROXIES))

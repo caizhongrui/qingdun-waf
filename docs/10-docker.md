@@ -1,10 +1,12 @@
 # 轻盾 WAF · Docker 部署与应用访问管理
 
-支持 Docker Compose v2 和 Linux 容器，适配 x86-64 和 ARM64。可在 Linux 主机或使用 Linux 容器的 Docker Desktop 上运行。本开发版适合先在隔离环境验证。
+支持 Docker Compose v2 及以上版本和 Linux 容器，适配 x86-64 和 ARM64。可在 Linux 主机或使用 Linux 容器的 Docker Desktop 上运行。本开发版适合先在隔离环境验证。
+
+轻盾优先使用 `docker compose`，也会自动识别独立版 `docker-compose`。只要其中一种可用且版本符合要求，就无需重复安装或创建软链接。独立版用户手动执行下文命令时，请把开头的 `docker compose` 换成 `docker-compose`。`docker exec` 等 Docker 命令保持原样。
 
 ## 从官网一键部署
 
-适用于已有 Nginx 等代理的环境。启动器只部署轻盾，已有代理配置和应用流量保持原状。需要本机 Docker 管理权限、Compose v2 和 Linux 容器。首次启动需要从 GitHub 下载约 59 MiB 的发行包。默认管理端口 9090 监听所有网卡，请先限制访问来源。检测端口仅映射到宿主机的 `127.0.0.1:9080`。远程管理请配置 HTTPS 和白名单。
+适用于已有 Nginx 等代理的环境。启动器只部署轻盾，已有代理配置和应用流量保持原状。需要本机 Docker 管理权限。首次启动需要从 GitHub 下载约 60 MiB 的发行包。默认管理端口 9090 监听所有网卡，请先限制访问来源。检测端口仅映射到宿主机的 `127.0.0.1:9080`。远程管理请配置 HTTPS 和白名单。
 
 **Linux x86-64、Linux ARM64、Apple 芯片 Mac** 在 Docker 宿主机上执行下方命令。可先查看[脚本源码](../website/docker.sh)。需要 curl、sha256sum 或 shasum，以及 unzip、bsdtar 或 Python 3 之一。
 

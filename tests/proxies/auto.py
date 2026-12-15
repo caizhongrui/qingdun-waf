@@ -3,7 +3,7 @@ import json, os, subprocess, secrets, time, tempfile
 from pathlib import Path
 from urllib.request import urlopen,Request
 from urllib.error import HTTPError
-image=os.getenv("QD_IMAGE","qingdun-waf:0.2-dev.4")
+image=os.getenv("QD_IMAGE","qingdun-waf:0.2-dev.5")
 def cmd(*args):
     return subprocess.check_output(["docker",*args],text=True,timeout=45).strip()
 def cleanup(name):

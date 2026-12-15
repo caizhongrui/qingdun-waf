@@ -85,16 +85,16 @@ func runPanelHelper(docker bool) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	bin, err := setup.LocalDocker(ctx)
+	cli, err := setup.LocalCompose(ctx)
 	if err != nil {
 		return err
 	}
-	raw, err := exec.CommandContext(ctx, bin, "compose", "-p", "qingdun-docker", "-f", "compose.yaml", "ps", "--status", "running", "-q", "waf").Output()
+	raw, err := cli.Command(ctx, "-p", "qingdun-docker", "-f", "compose.yaml", "ps", "--status", "running", "-q", "waf").Output()
 	id := strings.TrimSpace(string(raw))
 	if err != nil || !setup.ContainerID(id) {
 		return errors.New("正在等待本机轻盾容器启动")
 	}
-	cmd := exec.Command(bin, "exec", "-i", id, "/usr/local/bin/waf", "panel-link")
+	cmd := exec.Command(cli.Docker, "exec", "-i", id, "/usr/local/bin/waf", "panel-link")
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return err

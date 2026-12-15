@@ -27,12 +27,12 @@ type linkHello struct {
 }
 
 func DockerConsole(ctx context.Context) error {
-	bin, err := setup.LocalDocker(ctx)
+	cli, err := setup.LocalCompose(ctx)
 	if err != nil {
 		return err
 	}
 	find := func() (string, error) {
-		out, e := exec.CommandContext(ctx, bin, "compose", "ps", "--status", "running", "-q", "waf").Output()
+		out, e := cli.Command(ctx, "ps", "--status", "running", "-q", "waf").Output()
 		if e != nil {
 			return "", errors.New("找不到轻盾 Compose 项目，请在解压包目录中启动。")
 		}
@@ -46,7 +46,7 @@ func DockerConsole(ctx context.Context) error {
 		fmt.Println("正在启动轻盾 Docker 服务…")
 		// A failed first start can leave a created container with stale port
 		// bindings. Let Compose apply .env changes while keeping its data volume.
-		start := exec.CommandContext(ctx, bin, "compose", "up", "-d", "--build", "waf")
+		start := cli.Command(ctx, "up", "-d", "--build", "waf")
 		start.Stdout, start.Stderr = os.Stdout, os.Stderr
 		if err = start.Run(); err != nil {
 			return errors.New("轻盾启动失败，请查看上方 Docker 错误。若端口被占用，可在 .env 中设置管理端口 QD_ADMIN_PORT=19090 或本机检测端口 QD_CHECK_PORT=19080 后重试。")
@@ -56,7 +56,7 @@ func DockerConsole(ctx context.Context) error {
 	if err != nil || !setup.ContainerID(id) {
 		return errors.New("未找到唯一的轻盾容器。")
 	}
-	cmd := exec.CommandContext(ctx, bin, "exec", "-i", id, "/usr/local/bin/waf", "docker-link")
+	cmd := exec.CommandContext(ctx, cli.Docker, "exec", "-i", id, "/usr/local/bin/waf", "docker-link")
 	cmd.Stderr = os.Stderr
 	in, err := cmd.StdinPipe()
 	if err != nil {

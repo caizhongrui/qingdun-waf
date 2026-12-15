@@ -54,7 +54,8 @@ with tempfile.TemporaryDirectory() as home:
 case "$1 $2" in
   'info '*) echo linux ;;
   'context inspect') echo unix:///var/run/docker.sock ;;
-  'compose version'|'compose ps') ;;
+  'compose version') echo '2.40.2-desktop.1' ;;
+  'compose ps') ;;
   'compose up')
     echo "$QD_ADMIN_PORT $QD_CHECK_PORT $4" >> attempts
     case "$QD_ADMIN_PORT $QD_CHECK_PORT" in
@@ -90,4 +91,26 @@ esac
     assert config.read_text() == settings + "QD_ADMIN_PORT=29090\nQD_CHECK_PORT=19080\n"
     status, log = terminal("")
     assert not status and "CONSOLE-OK" in log and "已被占用" not in log, log
+    # Independent Compose v2 on a host without the Docker CLI plugin.
+    standalone = Path(home, "docker-compose")
+    standalone.write_text("""#!/bin/sh
+case "$1" in
+  version) echo "${VERSION:-2.27.1}" ;;
+  ps|up) echo "$*" >> standalone.log; exec "$HOME/docker" compose "$@" ;;
+  *) exit 1 ;;
+esac
+""")
+    standalone.chmod(0o700)
+    status, log = terminal("")
+    calls = root / "standalone.log"
+    assert not status and not calls.exists(), log  # plugin wins
+    docker.write_text(docker.read_text().replace("echo '2.40.2-desktop.1'", "exit 1"))
+    status, log = terminal("")
+    assert not status and "CONSOLE-OK" in log and "docker-compose" in log, log
+    assert calls.read_text().splitlines() == ["ps --status running -q waf", "up -d --build waf"]
+    calls.unlink()
+    for version in ("1.29.2", "unknown", "2.invalid"):
+        result = subprocess.run(["sh", script], env=dict(os.environ, VERSION=version),
+                                capture_output=True, text=True, timeout=10)
+        assert result.returncode and "Compose v2" in result.stderr and not calls.exists(), result
     print("Launcher port checks passed.")

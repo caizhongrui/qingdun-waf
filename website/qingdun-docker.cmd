@@ -9,11 +9,21 @@ set "QD_IMAGE="
 set "QD_NETWORK="
 set "QD_EXTERNAL_NETWORK="
 cd /d "%USERPROFILE%" || exit /b 1
-docker.exe compose version >nul 2>&1
-if errorlevel 1 (
-    echo 请先安装并启动带有 Docker Compose v2 的 Docker Desktop。
-    goto failed
-)
+set "QD_COMPOSE_MODE=plugin"
+powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
+  "$pattern = '^(Docker Compose version )?v?([2-9]|[1-9][0-9]+)\.[0-9]+\.[0-9]+([-+][a-zA-Z0-9.+_-]+)?$';" ^
+  "if (!(Get-Command docker.exe -CommandType Application -ErrorAction SilentlyContinue)) { Write-Host '请先安装并启动 Docker。'; exit 1 };" ^
+  "$v = docker.exe compose version --short 2>$null;" ^
+  "if (!$LASTEXITCODE -and $v -cmatch $pattern) { exit 0 };" ^
+  "if (Get-Command docker-compose.exe -CommandType Application -ErrorAction SilentlyContinue) {" ^
+  "  $v = docker-compose.exe version --short 2>$null;" ^
+  "  if (!$LASTEXITCODE -and $v -cmatch $pattern) { exit 10 }" ^
+  "};" ^
+  "Write-Host '未检测到可用的 Docker Compose v2 或更高版本。请检查 docker compose version 或 docker-compose version。'; exit 1"
+if "%errorlevel%"=="10" (
+    set "QD_COMPOSE_MODE=standalone"
+    echo 已识别独立版 Docker Compose，将使用 docker-compose。
+) else if errorlevel 1 goto failed
 docker.exe info --format "{{.OSType}}" 2>nul | findstr /ix linux >nul
 if errorlevel 1 (
     echo 请确认 Docker Desktop 已启动，并使用 Linux 容器。
@@ -22,10 +32,10 @@ if errorlevel 1 (
 
 powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
   "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue';" ^
-  "$url = 'https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf.zip';" ^
-  "$digest = 'e87d1f208d02624961760242dbc076013f9252a85d9b569444f806c367248a67';" ^
+  "$url = 'https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.5/qingdun-waf.zip';" ^
+  "$digest = 'e8367c87862eef3ddc038fb5ed80635ae2ad53394ea67da4fc7f688b00e86210';" ^
   "$root = Join-Path $env:USERPROFILE '.qingdun-docker';" ^
-  "$exists = Test-Path -LiteralPath $root; $upgrade = $false; $release = 'v0.2-dev.4';" ^
+  "$exists = Test-Path -LiteralPath $root; $upgrade = $false; $release = 'v0.2-dev.5';" ^
   "if ($exists) {" ^
   "  if ((Get-Item -Force -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw '安装目录无效。' };" ^
   "  $installed = (Get-Content -LiteralPath (Join-Path $root '.bundle-sha256') -Raw).Trim();" ^
@@ -41,8 +51,8 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
   "  [IO.Directory]::CreateDirectory($tmp) | Out-Null;" ^
   "  try {" ^
   "    $zip = Join-Path $tmp 'bundle.zip';" ^
-  "    Write-Host '准备下载轻盾 v0.2-dev.4 免安装包（59.5 MiB）…';" ^
-  "    $mode = $env:QD_GITHUB_PROXY; $bytes = 62426832;" ^
+  "    Write-Host '准备下载轻盾 v0.2-dev.5 免安装包（59.5 MiB）…';" ^
+  "    $mode = $env:QD_GITHUB_PROXY; $bytes = 62432809;" ^
   "    if (!$mode -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) {" ^
   "      Write-Host '加速仅用于下载公开安装包，先试 gh-proxy.com，再试 ghproxy.net，连接失败后回到 GitHub。';" ^
   "      [Console]::Write('是否使用第三方 GitHub 代理加速下载？[y/N] '); $mode = [Console]::ReadLine();" ^
@@ -85,7 +95,7 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
   "    Add-Type -AssemblyName System.IO.Compression.FileSystem;" ^
   "    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp);" ^
   "    $src = Join-Path $tmp 'qingdun';" ^
-  "    Set-Content -LiteralPath (Join-Path $src '.env') -Encoding Ascii -Value @('COMPOSE_PROJECT_NAME=qingdun-docker','QD_NETWORK=qingdun-docker-apps','QD_IMAGE=qingdun-docker:0.2-dev.4');" ^
+  "    Set-Content -LiteralPath (Join-Path $src '.env') -Encoding Ascii -Value @('COMPOSE_PROJECT_NAME=qingdun-docker','QD_NETWORK=qingdun-docker-apps','QD_IMAGE=qingdun-docker:0.2-dev.5');" ^
   "    Set-Content -LiteralPath (Join-Path $src '.bundle-sha256') -Encoding Ascii -Value $digest;" ^
   "    if ($upgrade) {" ^
   "      & (Join-Path $src 'waf.exe') upgrade --docker --bundle $zip --sha256 $digest;" ^
@@ -144,7 +154,9 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
   "if (!(ValidPort $env:QD_CHECK_PORT)) { throw '检测端口 QD_CHECK_PORT 需为 1 到 65535 之间的整数。' };" ^
   "if ($env:QD_ADMIN_PORT -in '9080','8443') { throw '管理端口不能使用容器内的 9080 或 8443。' };" ^
   "if ($env:QD_ADMIN_PORT -eq $env:QD_CHECK_PORT) { throw '管理端口和检测端口不能相同。' };" ^
-  "$running = docker.exe compose ps --status running -q waf;" ^
+  "$cli = 'docker.exe'; $prefix = @('compose');" ^
+  "if ($env:QD_COMPOSE_MODE -eq 'standalone') { $cli = 'docker-compose.exe'; $prefix = @() };" ^
+  "$running = & $cli @prefix ps --status running -q waf;" ^
   "if ($LASTEXITCODE) { throw '无法查询轻盾容器，请检查 Docker 和 .env。' };" ^
   "if ($running) { Write-Host '轻盾已在运行，沿用现有端口。'; exit 0 };" ^
   "$build = '--build';" ^
@@ -152,7 +164,7 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
   "  $admin = $env:QD_ADMIN_PORT; $check = $env:QD_CHECK_PORT;" ^
   "  Write-Host ('正在启动轻盾，管理端口 ' + $admin + '，本机检测端口 ' + $check + '…');" ^
   "  $ErrorActionPreference = 'Continue';" ^
-  "  $report = @(docker.exe compose up -d $build waf 2>&1 | ForEach-Object { $_.ToString() });" ^
+  "  $report = @(& $cli @prefix up -d $build waf 2>&1 | ForEach-Object { $_.ToString() });" ^
   "  $rc = $LASTEXITCODE; $ErrorActionPreference = 'Stop';" ^
   "  if (!$rc) { break };" ^
   "  $conflict = $report -match 'port is already allocated|address already in use|ports are not available|forbidden by its access permissions';" ^

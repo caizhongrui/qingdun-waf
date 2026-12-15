@@ -25,7 +25,16 @@ script = re.sub("digest='[a-f0-9]{64}'", f"digest='{hashlib.sha256(archive).hexd
 (base / "docker.sh").write_text(re.sub("bytes=[0-9]+", f"bytes={len(archive)}", script))
 PY
 export fixture="$work/fixture.zip"
-printf '%s\n' '#!/bin/sh' 'case "$1" in info) echo linux;; context) echo unix:///var/run/docker.sock;; compose) if test "$2" = ps; then echo running; fi;; *) exit 1;; esac' >"$work/bin/docker"
+cat >"$work/bin/docker" <<'SH'
+#!/bin/sh
+case "$1 $2" in
+    "info "*) echo linux ;;
+    "context inspect") echo unix:///var/run/docker.sock ;;
+    "compose version") echo '2.40.2-desktop.1' ;;
+    "compose ps") echo running ;;
+    *) exit 1 ;;
+esac
+SH
 printf '%s\n' '#!/bin/sh' 'exit 0' >"$work/bin/sleep"
 cat >"$work/bin/curl" <<'SH'
 #!/bin/sh

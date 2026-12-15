@@ -1,17 +1,17 @@
 # 轻盾 WAF
 
-[项目官网](https://caizhongrui.github.io/qingdun-waf/) · [Docker 一键部署](https://caizhongrui.github.io/qingdun-waf/#docker-deploy) · [English](README.en.md) · [下载免安装包](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf.zip) · [版本说明](https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev.4) · [使用手册](docs/09-development.md) · [Apache-2.0](LICENSE)
+[项目官网](https://caizhongrui.github.io/qingdun-waf/) · [Docker 一键部署](https://caizhongrui.github.io/qingdun-waf/#docker-deploy) · [English](README.en.md) · [下载免安装包](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.5/qingdun-waf.zip) · [版本说明](https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev.5) · [使用手册](docs/09-development.md) · [Apache-2.0](LICENSE)
 
 轻盾是一款面向网站和 HTTP/JSON API 的自托管 Web 应用防火墙。你可以保留已有反向代理，在同一个控制台为每个站点选择规则、测试匹配条件、处理误报和回滚配置。
 
 核心使用 Go、[Coraza](https://github.com/corazawaf/coraza) 和 [OWASP CRS](https://github.com/coreruleset/coreruleset)。管理界面和规则随程序提供，数据存入本机 SQLite，无需单独部署数据库。
 
 > [!IMPORTANT]
-> **v0.2-dev.4 是预发布版本。** 请先在隔离环境试用。默认管理端口 `9090` 监听所有网卡，首次启动前请限制网络访问。远程管理请配置 [HTTPS 和访问白名单](docs/09-development.md#远程管理和控制台白名单)。不要将检测端口 `9080` 暴露到公网。
+> **v0.2-dev.5 是预发布版本。** 请先在隔离环境试用。默认管理端口 `9090` 监听所有网卡，首次启动前请限制网络访问。远程管理请配置 [HTTPS 和访问白名单](docs/09-development.md#远程管理和控制台白名单)。不要将检测端口 `9080` 暴露到公网。
 
 ## Docker 一键部署
 
-先启动本机 Docker，使用 Compose v2 和 Linux 容器。Linux x86-64、ARM64 或 Apple 芯片 Mac 在终端执行以下命令。可以先[查看启动脚本](website/docker.sh)。
+先启动本机 Docker 并使用 Linux 容器。轻盾自动识别 `docker compose` 或独立版 `docker-compose`，需要 Compose v2 或更高版本。Linux x86-64、ARM64 或 Apple 芯片 Mac 在终端执行以下命令。可以先[查看启动脚本](website/docker.sh)。
 
 ```sh
 curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh
@@ -47,7 +47,7 @@ docker exec -it qingdun-docker-waf-1 waf console
 
 ## 快速开始
 
-下载并完整解压 [qingdun-waf.zip](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf.zip)，保留 `artifacts` 目录。可用 [SHA256SUMS](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/SHA256SUMS) 核对文件完整性。
+下载并完整解压 [qingdun-waf.zip](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.5/qingdun-waf.zip)，保留 `artifacts` 目录。可用 [SHA256SUMS](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.5/SHA256SUMS) 核对文件完整性。
 
 | 运行环境 | 启动方式 |
 | --- | --- |
@@ -79,7 +79,7 @@ docker exec -it qingdun-docker-waf-1 waf console
 
 ### 软件升级
 
-[Linux x64 系统服务包](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf-v0.2-dev.4-linux-amd64.tar.gz) 和 [Windows x64 系统服务包](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf-v0.2-dev.4-windows-amd64.zip) 支持原地升级。旧版用户保持服务运行，解压新版后重新执行 `sudo sh install.sh` 或管理员 PowerShell 中的 `.\install.ps1`。然后通过本机或 HTTPS 打开「系统管理 → 软件升级」，可选择每天凌晨 3 点自动升级，默认关闭。切换版本会短暂重启轻盾。[查看升级和备份说明](docs/09-development.md#软件升级)
+[Linux x64 系统服务包](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.5/qingdun-waf-v0.2-dev.5-linux-amd64.tar.gz) 和 [Windows x64 系统服务包](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.5/qingdun-waf-v0.2-dev.5-windows-amd64.zip) 支持原地升级。旧版用户保持服务运行，解压新版后重新执行 `sudo sh install.sh` 或管理员 PowerShell 中的 `.\install.ps1`。然后通过本机或 HTTPS 打开「系统管理 → 软件升级」，可选择每天凌晨 3 点自动升级，默认关闭。切换版本会短暂重启轻盾。[查看升级和备份说明](docs/09-development.md#软件升级)
 
 官网一键部署的 Docker 用户请保持原容器运行，在宿主机用原账号重新执行上方一键部署命令，或重新下载 Windows 启动器。在「是否原地升级」时输入 `y`，升级会短暂重启轻盾，保留端口、站点和数据卷。直接按回车继续使用原版本。
 

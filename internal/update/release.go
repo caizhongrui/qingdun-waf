@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const Version = "v0.2-dev.4"
+const Version = "v0.2-dev.5"
 const manifestURL = "https://caizhongrui.github.io/qingdun-waf/updates.json"
 const maxBundle = 256 << 20
 

@@ -114,6 +114,108 @@ install_bundle() (
     mv qingdun "$root"
 )
 
+# Read only the two numeric settings. Never execute a Compose .env as shell code.
+saved_port() {
+    awk -v key="$1" -v default_port="$2" '
+        $0 ~ "^[ \t]*(export[ \t]+)?" key "[ \t]*=" {
+            sub(/^[^=]*=[ \t]*/, ""); sub(/[ \t]+#.*/, ""); sub(/[ \t\r]+$/, "")
+            gsub(/^["\047]|["\047]$/, "")
+            port = $0
+        }
+        END { print length(port) ? port : default_port }
+    ' .env
+}
+
+valid_port() {
+    case "$1" in ''|0*|*[!0-9]*|??????*) return 1 ;; esac
+    [ "$1" -le 65535 ]
+}
+
+choose_port() {
+    label=$1 current=$2 other=$3 suggestion=$4 key=$5
+    if [ "$current" -ge "$suggestion" ] && [ "$current" -lt 65535 ]; then suggestion=$((current + 1)); fi
+    while [ "$suggestion" = "$current" ] || [ "$suggestion" = "$other" ]; do
+        suggestion=$((suggestion + 1))
+        if [ "$suggestion" -gt 65535 ]; then suggestion=$4; fi
+    done
+    printf '轻盾 · %s %s 已被占用。\n' "$label" "$current" >&2
+    if ! { [ -t 2 ] && ( : </dev/tty ) 2>/dev/null; }; then
+        if [ "$key" = QD_ADMIN_PORT ]; then admin=$suggestion; else check=$suggestion; fi
+        fail "请指定新的${label}后重试，例如 curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | QD_ADMIN_PORT=$admin QD_CHECK_PORT=$check sh"
+    fi
+    while :; do
+        printf '输入新的%s，回车使用 %s，输入 q 退出：' "$label" "$suggestion" >&2
+        IFS= read -r reply </dev/tty || exit 1
+        case "$reply" in q|Q) exit 1 ;; '') reply=$suggestion ;; esac
+        valid_port "$reply" || { printf '%s\n' '请输入 1 到 65535 之间的整数。' >&2; continue; }
+        if [ "$reply" = "$current" ] || [ "$reply" = "$other" ]; then
+            printf '%s\n' '该端口已占用或与另一端口重复，请换一个。' >&2
+        elif [ "$key" = QD_ADMIN_PORT ] && { [ "$reply" = 9080 ] || [ "$reply" = 8443 ]; }; then
+            printf '%s\n' '容器内已使用 9080 和 8443，请换一个管理端口。' >&2
+        else
+            return 0
+        fi
+    done
+}
+
+start_service() (
+    # Match the local-only Docker check in waf docker-console before starting anything.
+    endpoint=${DOCKER_HOST:-}
+    if [ -z "$endpoint" ] || [ -n "${DOCKER_CONTEXT:-}" ]; then
+        endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}') || fail '无法查询本机 Docker。'
+    fi
+    case "$endpoint" in unix:///*|npipe:////./pipe/*) ;; *) fail '请使用本机 Docker。' ;; esac
+    [ ! -L .env ] || fail '配置文件 .env 不能是符号链接。'
+    old_admin=$(saved_port QD_ADMIN_PORT 9090)
+    old_check=$(saved_port QD_CHECK_PORT 9080)
+    admin=${QD_ADMIN_PORT:-$old_admin}
+    check=${QD_CHECK_PORT:-$old_check}
+    valid_port "$admin" || fail '管理端口 QD_ADMIN_PORT 需为 1 到 65535 之间的整数。'
+    valid_port "$check" || fail '检测端口 QD_CHECK_PORT 需为 1 到 65535 之间的整数。'
+    [ "$admin" != 9080 ] && [ "$admin" != 8443 ] || fail '管理端口不能使用容器内的 9080 或 8443。'
+    [ "$admin" != "$check" ] || fail '管理端口和检测端口不能相同。'
+    running=$(docker compose ps --status running -q waf) || fail '无法查询轻盾容器，请检查 Docker 和 .env。'
+    if [ -n "$running" ]; then
+        printf '%s\n' '轻盾已在运行，沿用现有端口。'
+        exit 0
+    fi
+
+    # Compose must be able to replace a failed container with stale bindings.
+    build=--build
+    while :; do
+        printf '正在启动轻盾，管理端口 %s，本机检测端口 %s…\n' "$admin" "$check"
+        if report=$(QD_ADMIN_PORT="$admin" QD_CHECK_PORT="$check" docker compose up -d "$build" waf 2>&1); then break; fi
+        conflict=$(printf '%s\n' "$report" | grep -Ei 'port is already allocated|address already in use|ports are not available|forbidden by its access permissions' || :)
+        if printf '%s\n' "$conflict" | grep -Eq "[: ]$admin([^0-9]|$)"; then
+            choose_port 管理端口 "$admin" "$check" 19090 QD_ADMIN_PORT
+            admin=$reply
+        elif printf '%s\n' "$conflict" | grep -Eq "[: ]$check([^0-9]|$)"; then
+            choose_port 检测端口 "$check" "$admin" 19080 QD_CHECK_PORT
+            check=$reply
+        else
+            printf '%s\n' "$report" >&2
+            fail '启动失败，请检查上方 Docker 错误。'
+        fi
+        build=--no-build
+    done
+
+    if [ "$admin" != "$old_admin" ] || [ "$check" != "$old_check" ]; then
+        umask 077
+        tmp=$(mktemp .env.XXXXXXXX) || fail '已启动，但无法保存端口。'
+        trap 'rm -f "$tmp"' EXIT
+        awk -v a="$admin" -v c="$check" -v oa="$old_admin" -v oc="$old_check" '
+            a != oa && /^[ \t]*(export[ \t]+)?QD_ADMIN_PORT[ \t]*=/ {next}
+            c != oc && /^[ \t]*(export[ \t]+)?QD_CHECK_PORT[ \t]*=/ {next}
+            {print}
+            END {
+                if (a != oa) print "QD_ADMIN_PORT=" a
+                if (c != oc) print "QD_CHECK_PORT=" c
+            }
+        ' .env >"$tmp" && mv -f "$tmp" .env || fail '已启动，但无法保存端口，请检查 .env 权限。'
+        printf '%s\n' '新端口已保存，下次启动将自动沿用。'
+    fi
+)
+
 main() {
     url='https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip'
     digest='b14d4cb9924104df47d9da71c0f39c6e85386f6f8f5e03a3bd636ad16fbb92b6'
@@ -140,8 +242,10 @@ main() {
         fail "目录 $root 不属于当前版本或文件不完整，未覆盖已有文件。"
     cd "$root"
     export COMPOSE_FILE="$root/compose.yaml" COMPOSE_PROJECT_NAME=qingdun-docker
-    printf '%s\n' "部署目录 $root" '默认管理端口 9090，请仅允许可信设备访问。原有 80 和 443 保持不变。'
+    printf '%s\n' "部署目录 $root" '管理端口请仅允许可信设备访问。原有 80 和 443 保持不变。'
     unset QD_GITHUB_PROXY
+    start_service
+    unset QD_ADMIN_PORT QD_CHECK_PORT
     exec ./waf docker-console
 }
 

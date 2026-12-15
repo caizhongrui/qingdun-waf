@@ -86,7 +86,77 @@ set "QD_GITHUB_PROXY="
 cd /d "%USERPROFILE%\.qingdun-docker" || goto failed
 set "COMPOSE_PROJECT_NAME=qingdun-docker"
 set "COMPOSE_FILE=%CD%\compose.yaml"
-echo 默认管理端口 9090，请仅允许可信设备访问。原有 80 和 443 保持不变。
+echo 管理端口请仅允许可信设备访问。原有 80 和 443 保持不变。
+powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
+  "$ErrorActionPreference = 'Stop';" ^
+  "$endpoint = $env:DOCKER_HOST;" ^
+  "if (!$endpoint -or $env:DOCKER_CONTEXT) {" ^
+  "  $endpoint = docker.exe context inspect --format '{{.Endpoints.docker.Host}}';" ^
+  "  if ($LASTEXITCODE) { throw '无法查询本机 Docker。' }" ^
+  "};" ^
+  "if ($endpoint -notmatch '^(unix:///|npipe:////\./pipe/)') { throw '请使用本机 Docker。' };" ^
+  "$file = Join-Path $PWD '.env';" ^
+  "if ((Get-Item -Force -LiteralPath $file).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw '配置文件 .env 不能是链接。' };" ^
+  "$lines = [IO.File]::ReadAllLines($file);" ^
+  "function SavedPort($key,$defaultPort) {" ^
+  "  $value = '';" ^
+  "  foreach ($line in $lines) {" ^
+  "    if ($line -cmatch ('^\s*(export\s+)?' + $key + '\s*=\s*(.*)$')) { $value = ($Matches[2] -replace '\s+#.*$','').Trim().Trim([char[]]@(34,39)) }" ^
+  "  };" ^
+  "  if ($value) { return $value }; return $defaultPort" ^
+  "};" ^
+  "function ValidPort($port) { return ($port -match '^[1-9][0-9]{0,4}$' -and [int]$port -le 65535) };" ^
+  "function ChoosePort($label,$current,$other,$suggestion,$key) {" ^
+  "  if ([int]$current -ge $suggestion -and [int]$current -lt 65535) { $suggestion = [int]$current + 1 };" ^
+  "  while ($suggestion -eq $current -or $suggestion -eq $other) { $suggestion++; if ($suggestion -gt 65535) { $suggestion = 19090 } };" ^
+  "  Write-Host ($label + ' ' + $current + ' 已被占用。');" ^
+  "  if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) { throw ('请指定新的' + $label + '后重试，例如 set ' + $key + '=' + $suggestion + '，再运行 qingdun-docker.cmd。') };" ^
+  "  while ($true) {" ^
+  "    [Console]::Write('输入新的' + $label + '，回车使用 ' + $suggestion + '，输入 q 退出：');" ^
+  "    $reply = [Console]::ReadLine();" ^
+  "    if ($null -eq $reply -or $reply -eq 'q') { exit 1 };" ^
+  "    if (!$reply) { $reply = [string]$suggestion };" ^
+  "    if (!(ValidPort $reply)) { Write-Host '请输入 1 到 65535 之间的整数。' }" ^
+  "    elseif ($reply -eq $current -or $reply -eq $other) { Write-Host '该端口已占用或与另一端口重复，请换一个。' }" ^
+  "    elseif ($key -eq 'QD_ADMIN_PORT' -and $reply -in '9080','8443') { Write-Host '容器内已使用 9080 和 8443，请换一个管理端口。' }" ^
+  "    else { return $reply }" ^
+  "  }" ^
+  "};" ^
+  "$oldAdmin = SavedPort 'QD_ADMIN_PORT' '9090'; $oldCheck = SavedPort 'QD_CHECK_PORT' '9080';" ^
+  "if (!$env:QD_ADMIN_PORT) { $env:QD_ADMIN_PORT = $oldAdmin };" ^
+  "if (!$env:QD_CHECK_PORT) { $env:QD_CHECK_PORT = $oldCheck };" ^
+  "if (!(ValidPort $env:QD_ADMIN_PORT)) { throw '管理端口 QD_ADMIN_PORT 需为 1 到 65535 之间的整数。' };" ^
+  "if (!(ValidPort $env:QD_CHECK_PORT)) { throw '检测端口 QD_CHECK_PORT 需为 1 到 65535 之间的整数。' };" ^
+  "if ($env:QD_ADMIN_PORT -in '9080','8443') { throw '管理端口不能使用容器内的 9080 或 8443。' };" ^
+  "if ($env:QD_ADMIN_PORT -eq $env:QD_CHECK_PORT) { throw '管理端口和检测端口不能相同。' };" ^
+  "$running = docker.exe compose ps --status running -q waf;" ^
+  "if ($LASTEXITCODE) { throw '无法查询轻盾容器，请检查 Docker 和 .env。' };" ^
+  "if ($running) { Write-Host '轻盾已在运行，沿用现有端口。'; exit 0 };" ^
+  "$build = '--build';" ^
+  "while ($true) {" ^
+  "  $admin = $env:QD_ADMIN_PORT; $check = $env:QD_CHECK_PORT;" ^
+  "  Write-Host ('正在启动轻盾，管理端口 ' + $admin + '，本机检测端口 ' + $check + '…');" ^
+  "  $ErrorActionPreference = 'Continue';" ^
+  "  $report = @(docker.exe compose up -d $build waf 2>&1 | ForEach-Object { $_.ToString() });" ^
+  "  $rc = $LASTEXITCODE; $ErrorActionPreference = 'Stop';" ^
+  "  if (!$rc) { break };" ^
+  "  $conflict = $report -match 'port is already allocated|address already in use|ports are not available|forbidden by its access permissions';" ^
+  "  if ($conflict -match ('[: ]' + $admin + '([^0-9]|$)')) { $env:QD_ADMIN_PORT = ChoosePort '管理端口' $admin $check 19090 'QD_ADMIN_PORT' }" ^
+  "  elseif ($conflict -match ('[: ]' + $check + '([^0-9]|$)')) { $env:QD_CHECK_PORT = ChoosePort '检测端口' $check $admin 19080 'QD_CHECK_PORT' }" ^
+  "  else { $report | Out-Host; throw '启动失败，请检查上方 Docker 错误。' };" ^
+  "  $build = '--no-build'" ^
+  "};" ^
+  "if ($admin -ne $oldAdmin -or $check -ne $oldCheck) {" ^
+  "  if ($admin -ne $oldAdmin) { $lines = @($lines -cnotmatch '^\s*(export\s+)?QD_ADMIN_PORT\s*=') + ('QD_ADMIN_PORT=' + $admin) };" ^
+  "  if ($check -ne $oldCheck) { $lines = @($lines -cnotmatch '^\s*(export\s+)?QD_CHECK_PORT\s*=') + ('QD_CHECK_PORT=' + $check) };" ^
+  "  $tmp = $file + '.' + [guid]::NewGuid();" ^
+  "  try { [IO.File]::WriteAllLines($tmp,$lines,[Text.UTF8Encoding]::new($false)); [IO.File]::Replace($tmp,$file,($tmp + '.bak')); [IO.File]::Delete($tmp + '.bak') }" ^
+  "  finally { [IO.File]::Delete($tmp) };" ^
+  "  Write-Host '新端口已保存，下次启动将自动沿用。'" ^
+  "}"
+if errorlevel 1 goto failed
+set "QD_ADMIN_PORT="
+set "QD_CHECK_PORT="
 ".\waf.exe" docker-console
 if errorlevel 1 goto failed
 exit /b 0

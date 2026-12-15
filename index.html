@@ -256,7 +256,7 @@
                   <a class="link" href="qingdun-docker.cmd" download="qingdun-docker.cmd"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>下载 Windows 启动器</a>
                   <a class="link" href="https://github.com/caizhongrui/qingdun-waf/blob/main/docs/10-docker.md" target="_blank" rel="noopener">部署说明<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
                 </div>
-                <small>在宿主机执行命令或双击 qingdun-docker.cmd。接入容器时请保留窗口。</small>
+                <small>端口被占用时，回车尝试建议端口或输入新端口，启动成功后自动保存。接入容器时请保留窗口。</small>
               </div>
               <div data-panel="linux" hidden><strong>完整解压，保留 artifacts 目录</strong>支持 x86-64 和 ARM64。在解压目录执行以下命令，管理端口仅绑定本机。
                 <div class="terminal"><code>./waf console -admin-bind 127.0.0.1</code><button type="button" class="copy" aria-live="polite">复制</button></div>
@@ -264,7 +264,7 @@
               <div data-panel="windows" hidden><strong>完整解压，保留 artifacts 目录</strong>在 Windows x64 上双击「启动轻盾.cmd」，保持启动窗口打开。</div>
               <div data-panel="mac" hidden><strong>完整解压，保留 artifacts 目录</strong>在搭载 Apple 芯片的 Mac 上双击「打开轻盾.command」，保持终端窗口打开。</div>
             </li>
-            <li><strong>登录控制台</strong>在本机浏览器打开 <code>http://127.0.0.1:9090</code>，输入启动窗口显示的一次性登录码，5 分钟内有效。</li>
+            <li><strong>登录控制台</strong>打开启动窗口显示的控制台地址，输入一次性登录码。登录码在 5 分钟内有效。</li>
             <li><strong>添加站点，先观察再拦截</strong>进入「站点管理 → 接入站点」，填写域名并选择规则。发布后核对正常业务请求，再开启规则拦截。</li>
           </ol>
         </div>

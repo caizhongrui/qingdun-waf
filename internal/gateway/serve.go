@@ -38,6 +38,7 @@ type Gateway struct {
 	copies       chan struct{}
 	drain        sync.WaitGroup
 	rev          atomic.Int64
+	measuring    atomic.Pointer[peerProbe]
 }
 
 func New(l *Limits, a Recorder) *Gateway {
@@ -49,6 +50,9 @@ func (g *Gateway) Install(x *Snapshot) {
 	g.current = nil
 	g.rev.Store(0)
 	if x != nil {
+		if g.Limits != nil {
+			g.Limits.install(x.Sites)
+		}
 		g.current = &lease{snap: x}
 		g.rev.Store(x.Rev)
 	}
@@ -74,6 +78,14 @@ func (g *Gateway) Handler(entry string) http.Handler {
 		}
 		defer l.refs.Done()
 		if entry == "proxy" && r.Host == pluginHost && (r.URL.Path == pluginPath || r.URL.Path == rawPluginPath) {
+			if r.Method == http.MethodHead && r.Header.Get("X-Qingdun-Probe") != "" {
+				if p := g.measuring.Load(); p != nil {
+					p.ServeHTTP(w, r)
+				} else {
+					w.WriteHeader(http.StatusForbidden)
+				}
+				return
+			}
 			g.checkProxy(l.snap, w, r)
 			return
 		}
@@ -185,8 +197,13 @@ func (g *Gateway) serve(x *Snapshot, entry string, w http.ResponseWriter, r *htt
 		fail(code, "ingress")
 		return
 	}
+	// Only real requests with a verified client count. Includes early IP
+	// denials and rate limits, which happen before rule evaluation.
+	site.lastInspection.Store(start.UnixMilli())
+	// Record the same verified address used for rate limiting and IP bans.
+	d.SourceIP = ip.String()
 	h := hmac.New(sha256.New, g.key)
-	h.Write([]byte(site.ID + "/" + ip.String()))
+	h.Write([]byte(site.ID + "/" + d.SourceIP))
 	d.Client = hex.EncodeToString(h.Sum(nil)[:8])
 	if site.service != "" && g.DockerAccess(site.service).Paused {
 		fail(http.StatusServiceUnavailable, "app_paused")

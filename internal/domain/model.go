@@ -200,6 +200,7 @@ type Event struct {
 	Method     string    `json:"method"`
 	Media      string    `json:"media"`
 	Client     string    `json:"client"`
+	SourceIP   string    `json:"sourceIp,omitempty"`
 	Hash       string    `json:"hash"`
 	Mode       string    `json:"mode"`
 	Rate       string    `json:"rate"`

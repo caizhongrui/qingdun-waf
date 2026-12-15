@@ -17,7 +17,7 @@ func TestNginxCheckOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	rec := telemetry.New(db.Events)
+	rec := telemetry.New(db)
 	closed := false
 	defer func() {
 		if !closed {
@@ -61,7 +61,13 @@ func TestNginxCheckOnly(t *testing.T) {
 	}
 	send("127.0.0.2", site.Host, 403, "")
 	send(site.Proxy, "unknown.example.com", 403, "")
+	if g.LastInspection(site.Host) != 0 {
+		t.Fatal("untrusted sender counted as inspection")
+	}
 	id := send(site.Proxy, site.Host, 204, "allow")
+	if g.LastInspection(site.Host) == 0 {
+		t.Fatal("missing live inspection time")
+	}
 	doc.Sites[0].Mode = "block"
 	install(2)
 	send(site.Proxy, site.Host, 403, "deny")
@@ -76,5 +82,9 @@ func TestNginxCheckOnly(t *testing.T) {
 	err = db.Events.QueryRow("SELECT count(*) FROM decisions WHERE request_id=? AND reason_code='nginx_allow' AND advice='deny' AND origin_status IS NULL AND local_status=204", id).Scan(&count)
 	if err != nil || count != 1 || rec.Lost() != 0 {
 		t.Fatal(err, count, rec.Lost())
+	}
+	events, err := rec.Events(site.ID, id)
+	if err != nil || len(events) != 1 || events[0].SourceIP != req.IP || events[0].Client == "" {
+		t.Fatal("event must identify the plugin's client, not its peer or the user-supplied forwarded header", err)
 	}
 }

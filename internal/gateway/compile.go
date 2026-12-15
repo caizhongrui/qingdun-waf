@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -32,7 +33,8 @@ type CertStore interface {
 	Certificate(id, host string) (*tls.Certificate, error)
 }
 type Site struct {
-	observe domain.Grant
+	lastInspection atomic.Int64
+	observe        domain.Grant
 	domain.Site
 	routes  map[string]*route
 	allow   []netip.Prefix
@@ -337,6 +339,18 @@ func Build(doc domain.Document, o domain.Options, certs CertStore, skipProbe fun
 	}
 	done = true
 	return x, nil
+}
+
+// LastInspection is scoped to the running revision. Readiness probes do not count.
+func (g *Gateway) LastInspection(host string) int64 {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	if g.current != nil {
+		if s := g.current.snap.Sites[host]; s != nil {
+			return s.lastInspection.Load()
+		}
+	}
+	return 0
 }
 
 func (g *Gateway) CurrentSite(host string) *Site {

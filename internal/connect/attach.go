@@ -2,6 +2,7 @@ package connect
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
@@ -20,6 +21,7 @@ import (
 type Options struct {
 	packaging.Connection
 	Config, Binary, Output, Workdir string
+	panelDir                        string
 	Apply, External, Offline        bool
 	InstallNJS                      bool `json:"-"`
 }
@@ -208,7 +210,7 @@ func Prepare(o Options) (*Plan, error) {
 
 func (p *Plan) nginx() error {
 	o := &p.o
-	l, err := discover(o.Config, o.Site)
+	l, err := discoverWithPanel(o.Config, o.Site, o.panelDir)
 	if err != nil {
 		return err
 	}
@@ -270,8 +272,25 @@ func (p *Plan) nginx() error {
 				return errors.New("原有内部检测配置已变化，请核对备份")
 			}
 		}
-		if s, e := readFile(filepath.Join(dir, "access.conf")); e != nil || s != files["access.conf"] {
-			return errors.New("已有接入文件缺失或发生变化，请核对备份")
+		access := filepath.Join(dir, "access.conf")
+		old, e := readFile(access)
+		if e != nil {
+			return errors.New("已有接入文件缺失，请核对备份")
+		}
+		if old != files["access.conf"] {
+			// Only replace the exact, unmodified capture-only version shipped
+			// through v0.2-dev.3. Leave custom Lua and other adapters alone.
+			const legacy = "6b824a573181c6125e89ae45dcc88a4f7c5125ade4740336a8bc0b6523737bb8"
+			if o.Adapter != "openresty" || fmt.Sprintf("%x", sha256.Sum256([]byte(old))) != legacy {
+				return errors.New("已有接入文件发生变化，请核对备份")
+			}
+			if real, err := filepath.EvalSymlinks(dir); err != nil || real != dir {
+				return errors.New("接入目录路径已变化，未更新插件")
+			}
+			p.original[access] = old
+			p.updates[access] = files["access.conf"]
+			p.Summary = "更新本站 Lua 检测插件以支持 HTTP/2，保留原转发地址与证书"
+			return nil
 		}
 		if p.loadModule != "" {
 			return errors.New("已有轻盾接入记录但 njs 加载配置缺失，请先核对原配置与备份。")

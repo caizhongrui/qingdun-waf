@@ -53,7 +53,7 @@ func TestGateway(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		log = telemetry.New(db.Events)
+		log = telemetry.New(db)
 		bs, err := db.Bans()
 		if err != nil {
 			t.Fatal(err)
@@ -123,6 +123,9 @@ func TestGateway(t *testing.T) {
 	const ip = "192.0.2.7"
 	const marker = `{ "color":"green" }`
 	post(a.Host, "/save", `{"color":"red"}`, ip, 200)
+	if srv.Gate.LastInspection(a.Host) == 0 || srv.Gate.LastInspection(b.Host) != 0 {
+		t.Fatal("proxy traffic must be scoped to the receiving site")
+	}
 	post(a.Host, "/save", marker, ip, 200)
 	a.Mode = "block"
 	b.Mode = "block"
@@ -181,6 +184,12 @@ func TestGateway(t *testing.T) {
 		}
 		if e.Action == "limit" {
 			rate = true
+			if e.SourceIP != ip {
+				t.Errorf("limited IP got %q, want %q", e.SourceIP, ip)
+			}
+		}
+		if e.Reason == "ingress" && e.SourceIP != "" {
+			t.Error("untrusted ingress must not be attributed to a client IP")
 		}
 	}
 	if !would || !blocked || !originReject || !rate {

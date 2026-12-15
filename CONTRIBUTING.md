@@ -30,3 +30,7 @@ python3 -B tests/schema/test_schema.py
 4. 不提交运行数据、真实请求、口令、令牌、私钥或构建产物。修改规则来源或第三方依赖时一并检查许可和校验信息。
 
 首次贡献可以从复核安装文档、补充兼容性记录或完善错误提示开始。
+
+### 发布程序升级
+
+程序版本由 `internal/update/release.go` 的 `Version` 定义。运行 `python3 packaging/build.py --docker` 构建平台包、免安装 ZIP 和 `dist/website/` 下的两个启动器及 `updates.json`。检查清单与 ZIP 的 SHA-256、长度、版本、两库版本号匹配，先上传对应版本的 GitHub Release 文件并验证下载，再把生成的三个文件一起同步到官网。发布前请勿提前更新线上清单。升级器只访问固定的官网清单和对应版本包，升级包的可信来源依赖官网 HTTPS，尚无独立签名。数据库版本变化时需同时复核自动升级兼容范围，并给出人工升级和恢复步骤。

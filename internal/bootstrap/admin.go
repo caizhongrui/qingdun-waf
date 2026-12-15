@@ -16,6 +16,7 @@ import (
 	"qingdun/internal/policy"
 	"qingdun/internal/storage/sqlite"
 	"qingdun/internal/telemetry"
+	"qingdun/internal/update"
 	"qingdun/prototype"
 	"runtime"
 	"strconv"
@@ -29,7 +30,7 @@ type Admin struct {
 	offersMu                              sync.Mutex
 	offers                                map[string]networkOffer
 	dockerMu                              sync.Mutex
-	connector                             net.Conn
+	connector, panelConnector             net.Conn
 	proxy                                 proxyPreview // protected by Service.Mu
 	Service                               *release.Service
 	Log                                   *telemetry.Recorder
@@ -157,6 +158,48 @@ func (a *Admin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var err error
 	code := 200
 	switch r.Method + " " + path {
+	case "GET updates":
+		latest, e := update.Latest(r.Context())
+		if e != nil {
+			bad(w, 502, e.Error())
+			return
+		}
+		out = map[string]any{"version": latest.Version, "available": update.Newer(latest.Version, update.Version), "compatible": latest.Compatible()}
+	case "PUT auto-update":
+		if !a.canConnect(r, ip.IsLoopback()) {
+			bad(w, 403, "请通过 HTTPS 或本机控制台设置自动升级")
+			return
+		}
+		var req struct {
+			Enabled *bool `json:"enabled"`
+		}
+		if !read(w, r, &req) {
+			return
+		}
+		if req.Enabled == nil {
+			bad(w, 400, "请选择是否开启自动升级")
+			return
+		}
+		s.Mu.Lock()
+		prior := update.Enabled()
+		err = update.SetEnabled(*req.Enabled)
+		if err == nil {
+			detail := "关闭自动升级"
+			if *req.Enabled {
+				detail = "开启自动升级"
+			}
+			_, err = s.DB.Config.Exec("INSERT INTO audit_log(actor,step,reason_code,summary,at_ms) VALUES('local','accepted','auto_update',?,?)", detail, time.Now().UnixMilli())
+			if err != nil {
+				if restoreErr := update.SetEnabled(prior); restoreErr != nil {
+					err = errors.New("保存操作记录和恢复升级设置失败，请刷新核对开关状态")
+				}
+			}
+		}
+		out = map[string]bool{"enabled": update.Enabled()}
+		s.Mu.Unlock()
+	case "POST nginx-panel":
+		a.detectPanel(w, r, ip.IsLoopback())
+		return
 	case "POST nginx-network":
 		a.joinNginxNetwork(w, r, ip.IsLoopback(), token)
 		return
@@ -166,8 +209,23 @@ func (a *Admin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "POST proxy-connect":
 		a.proxyConnect(w, r, token, ip.IsLoopback())
 		return
+	case "GET traffic":
+		// Verification polls only the selected site's timestamp, not events or IPs.
+		id := r.URL.Query().Get("siteId")
+		s.Mu.Lock()
+		for _, site := range s.Doc.Sites {
+			if site.ID == id {
+				out = map[string]int64{"runningRev": s.Gate.Rev(), "lastSeen": s.Gate.LastInspection(site.Host)}
+				break
+			}
+		}
+		s.Mu.Unlock()
+		if out == nil {
+			bad(w, 404, "找不到该站点，请刷新站点列表")
+			return
+		}
 	case "GET status", "GET diagnostics":
-		out, err = a.status()
+		out, err = a.status(path == "status")
 	case "PUT docker-access":
 		var req release.DockerChange
 		if !read(w, r, &req) {
@@ -309,7 +367,7 @@ func (a *Admin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	send(w, code, out)
 }
-func (a *Admin) status() (any, error) {
+func (a *Admin) status(showSourceIP bool) (any, error) {
 	s := a.Service
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
@@ -339,6 +397,11 @@ func (a *Admin) status() (any, error) {
 	events, err := a.Log.Events("", "")
 	if err != nil {
 		return nil, err
+	}
+	if !showSourceIP {
+		for i := range events {
+			events[i].SourceIP = ""
+		}
 	}
 	stats, err := a.Log.Stats("")
 	if err != nil {
@@ -373,7 +436,9 @@ func (a *Admin) status() (any, error) {
 		return nil, err
 	}
 	expires := map[string]int64{}
+	inspected := map[string]int64{}
 	for _, site := range s.Doc.Sites {
+		inspected[site.ID] = s.Gate.LastInspection(site.Host)
 		if site.Entry != "direct" {
 			continue
 		}
@@ -390,7 +455,7 @@ func (a *Admin) status() (any, error) {
 		linked = a.connector != nil
 		a.dockerMu.Unlock()
 	}
-	return map[string]any{"dockerLinked": linked, "expiry": expires, "routeIDs": ids, "document": s.Doc, "history": history, "targetRev": rev, "stableRev": stable, "runningRev": s.Gate.Rev(), "grants": gs, "authEpoch": epoch, "events": events, "stats": stats, "perf": a.Log.Performance(), "lost": a.Log.Lost(), "bans": bans, "banWarning": unhealthy, "cases": cases, "os": runtime.GOOS, "detectorHint": detectorHint(s.Options), "dockerAccess": s.DockerApplications(), "accessEnabled": a.access.Load().Enabled, "options": s.Options}, nil
+	return map[string]any{"version": update.Version, "managedUpdates": update.Managed(), "autoUpdate": update.Managed() && update.Enabled(), "inspected": inspected, "dockerLinked": linked, "expiry": expires, "routeIDs": ids, "document": s.Doc, "history": history, "targetRev": rev, "stableRev": stable, "runningRev": s.Gate.Rev(), "grants": gs, "authEpoch": epoch, "events": events, "stats": stats, "perf": a.Log.Performance(), "lost": a.Log.Lost(), "bans": bans, "banWarning": unhealthy, "cases": cases, "os": runtime.GOOS, "detectorHint": detectorHint(s.Options), "dockerAccess": s.DockerApplications(), "accessEnabled": a.access.Load().Enabled, "options": s.Options}, nil
 }
 func (a *Admin) cases() ([]map[string]any, error) {
 	rows, err := a.Service.DB.Config.Query(`select case_id,request_id,owner,status,evidence,edit_no,site_id,method,rev,coalesce(t.rule_key,cast(rule_id as text),''),first_ms,coalesce(route_id,'default'),coalesce(field_alias,''),coalesce(t.reason_code,''),hits from review_cases left join review_targets t using(case_id) order by status in ('open','needs_sample') desc, last_ms desc limit 500`)

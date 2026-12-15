@@ -26,6 +26,7 @@ type entry struct {
 }
 type Limits struct {
 	mu      sync.Mutex
+	active  map[string]*Site
 	buckets map[string]*bucket
 	bans    map[string]entry
 	next    int64
@@ -56,6 +57,37 @@ func NewLimits(db BanStore, prior []domain.Ban) *Limits {
 	return l
 }
 func (l *Limits) Close() { close(l.pending); <-l.done }
+
+// Match in-memory bans and counters to the committed snapshot. Never
+// discard them during preflight or when a service is simply shutting down.
+func (l *Limits) install(sites map[string]*Site) {
+	next := make(map[string]*Site, len(sites))
+	for _, s := range sites {
+		next[s.ID] = s
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for id, b := range l.bans {
+		if next[b.ban.Site] == nil {
+			delete(l.bans, id)
+		}
+	}
+	for id := range l.active {
+		if next[id] != nil {
+			continue
+		}
+		for key := range l.buckets {
+			_, rest, _ := strings.Cut(key, "/")
+			site, _, _ := strings.Cut(rest, "/")
+			if next[site] == nil {
+				delete(l.buckets, key)
+			}
+		}
+		break
+	}
+	l.active = next
+}
+
 func (l *Limits) List() ([]domain.Ban, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -230,6 +262,10 @@ func (l *Limits) Attack(s *Site, ip netip.Addr) {
 	now := time.Now().UnixMilli()
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	// An in-flight request can finish after its snapshot has retired.
+	if l.active != nil && l.active[s.ID] != s {
+		return
+	}
 	b := l.get("attack/"+s.ID+"/"+domain.Hash(a)+"/"+ip.String(), now)
 	if b == nil {
 		l.failed = true

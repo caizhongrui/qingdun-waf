@@ -1,0 +1,12 @@
+[Unit]
+Description=Qingdun WAF scheduled upgrade
+After=network-online.target
+ConditionPathExists=/var/lib/waf/auto-update.enabled
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/waf upgrade --scheduled
+TimeoutStartSec=60min
+PrivateTmp=yes
+ProtectHome=yes

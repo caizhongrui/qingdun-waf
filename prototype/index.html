@@ -53,6 +53,7 @@ small,.small{font-size:12px}.sub{color:var(--sub)}.muted{color:var(--quiet)}.blu
 .stat:hover{border-color:#cbdbfa;box-shadow:0 3px 12px #24498509}.stat .label{display:flex;align-items:center;gap:9px;color:#5c6a81;font-size:14px;font-weight:500}
 .tile{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;height:31px;width:31px;border-radius:9px;background:var(--shade,#edf4ff);color:var(--accent,var(--blue))}
 .stat .number{font-size:30px;line-height:1.25;font-weight:650;letter-spacing:-.9px;margin:11px 0 6px;font-family:-apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif}
+.stat .rateObserved{display:inline-block;font:500 12px/1.5 system-ui,sans-serif;letter-spacing:0;vertical-align:middle;overflow-wrap:anywhere;max-width:100%}
 .stat .compare{display:flex;align-items:center;gap:7px;color:var(--sub);font-size:12px;font-weight:400}.compare b{display:inline-flex;align-items:center;gap:2px;font-weight:550}
 .spark{position:absolute;right:15px;width:32%;bottom:18px;max-width:116px;pointer-events:none}
 .charts{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr);gap:var(--gap)}
@@ -132,6 +133,7 @@ input::placeholder,textarea::placeholder{color:#98a4b7}.help{font-size:12px;colo
 #sheet.modal{height:fit-content}.modal .sheetBody{flex:0 1 auto}
 .sheetBody>.formError:empty{display:none}.stage p,.sheetBody h3,.note>div,.sheetBody b{overflow-wrap:anywhere}
 @media(min-width:791px){.choices:has([name="rate"]) .choose{min-height:69px}}
+@media(max-width:620px){.choices:has([name="rate"]) .choose{min-width:0;padding:10px 4px;flex-direction:column;gap:4px;text-align:center}.choices:has([name="rate"]){gap:6px}}
 @media(max-width:680px){
  .tableWrap table,.tableWrap tbody{display:block;width:100%}.tableWrap thead{display:none}
  .tableWrap tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 15px;border-top:1px solid var(--line);padding:16px}
@@ -455,7 +457,8 @@ button.ruleNumber:hover{color:var(--blue);background:#e5efff}.compactPlan{displa
 .siteTick[aria-checked=false] i{border:1.5px solid #acbdd6}
 .sitePending{margin:17px 22px 0;background:#eff5ff;border-radius:9px;padding:11px 14px;color:#274c90;font-size:13px}
 .sitePending b{font-weight:500}
-.sitePending .tools{gap:7px}
+.sitePending .tools{gap:7px;flex-wrap:wrap}
+#accessActions{flex-wrap:wrap;justify-content:flex-end}
 .ruleChoice{border-bottom:1px solid var(--line)}
 .ruleChoice:last-child{border-bottom:0}
 .ruleChoice .ruleEntry{border:0;min-width:0}
@@ -542,8 +545,12 @@ button.ruleNumber:hover{color:var(--blue);background:#e5efff}.compactPlan{displa
 .ipHistory summary{font-size:13px;color:var(--sub);cursor:pointer}
 .ipEvent{display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
 .ipEvent span{color:var(--sub)}
-.ipEvent strong{font-size:13px;overflow-wrap:anywhere}
-.ipEvent .link{margin-left:auto}
+.ipEvent strong{font-size:14px;overflow-wrap:anywhere;user-select:all}
+.ipEvent .ipAddress{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+.ipAddress .plain{flex-shrink:0;width:26px;height:26px}
+.ipAddress .ico{width:15px;height:15px}
+#eventIP:has(.ipEvent){padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#f7f9fe}
+.ipEvent .ipCommands{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-left:auto}
 .eventIPText{display:block;font-size:12px;font-weight:400;white-space:normal;overflow-wrap:anywhere;max-width:178px;margin-top:3px;color:var(--sub)}
 @media(max-width:620px){
  .siteHeading h1{width:auto;font-size:21px}
@@ -551,7 +558,7 @@ button.ruleNumber:hover{color:var(--blue);background:#e5efff}.compactPlan{displa
  .siteActions .bt{min-height:34px;padding-inline:9px;font-size:13px}
  .siteActions .bt:first-child svg{display:none}
  .ipPanel .ipInput{grid-template-columns:minmax(0,1fr) 104px;gap:9px}
- .ipEvent .link{margin-left:0}
+ .ipEvent .ipCommands{flex-basis:100%;justify-content:flex-start;gap:18px}
 }
 @media(max-width:380px){
  .siteHeading h1{font-size:19px}
@@ -586,7 +593,6 @@ button.ruleNumber:hover{color:var(--blue);background:#e5efff}.compactPlan{displa
 #autoResult>.link{font-size:12px;margin-top:6px}
 .ipOutcome{display:flex;gap:6px;align-items:center;justify-content:space-between}
 .ipOutcome .link{flex-shrink:0}
-.ipEvent span.grow{flex:1}
 @media(max-width:620px){
  .ipTabs button{font-size:13px;padding:0 3px}
  .ipPanel .sheetBody{gap:16px}
@@ -797,6 +803,26 @@ select[id^=customRef]{text-overflow:ellipsis}
 .stationList td .tag.amber{margin-left:8px}
 .stationList tr[data-do] .bt{color:var(--blue);border-color:#d8e5ff;background:#f5f9ff}
 .stationList tr[data-do]:hover .bt{border-color:#acc4ff}
+.stationList .siteActions{gap:12px}
+.stationList .cardHead{flex-wrap:wrap}
+.stationList .cardHead h2 span{margin-left:7px;font-weight:400}
+.stationList .search{width:230px}
+.stationList td{padding-block:13px}
+.stationList .small.sub{margin-top:4px}
+.stationList [hidden]{display:none!important}
+.trafficPrompt{gap:10px;border-radius:10px;padding:10px 14px;background:#ebf2ff;color:#325796;font-size:13px}
+.verifyHost{display:flex;align-items:center;gap:9px}
+.verifyHost b{flex:1;overflow-wrap:anywhere}
+#trafficCheck a.bt{text-decoration:none;width:fit-content}
+#trafficCheck p{margin-top:14px}
+@media(max-width:620px){.stationList .tools{width:100%}.stationList .search{min-width:0;flex:1}.stationList .siteActions{gap:9px}}
+.siteActions .link.red{min-height:32px;padding:0 4px}
+#sheet.deleteSite{width:min(480px,calc(100% - 24px))}
+.deleteSite .sheetBody{gap:15px}
+.deleteSite .removeHost{font-size:17px;overflow-wrap:anywhere}
+.deleteSite .removeHost .ico{color:var(--blue);flex-shrink:0}
+.deleteSite .removeText{line-height:1.75}
+.deleteSite .sheetFoot .danger:hover{background:#bc3038}
 .siteToolbar{gap:14px}
 .siteToolbar>.flex{min-width:0;gap:12px}
 .siteToolbar .pick{max-width:285px}
@@ -968,8 +994,11 @@ button.localLine:hover,.localLine:has(input:not(:disabled)):hover{color:var(--bl
  .siteReport .hitBar{display:none}
 }
 @media(max-width:680px){
- .stationList .tableWrap td[data-col="操作"] button{padding:5px 11px}
+ .stationList .tableWrap td[data-col="操作"] button{padding:5px 7px}
  .stationList td .tag.amber{margin:4px 0}
+ .stationList .tableWrap tbody td:first-child{grid-column:1/-1;max-width:none}
+ .stationList td:first-child:before{display:none}
+ .stationList .siteActions{flex-wrap:wrap;justify-content:flex-end}
 }
 .stationList tbody td:first-child{max-width:270px;white-space:normal;overflow-wrap:anywhere}
 #sheet .sheetBody>.inline,#sheet .sheetBody>.between>b.inline{overflow-wrap:anywhere;max-width:100%}
@@ -996,6 +1025,8 @@ button.localLine:hover,.localLine:has(input:not(:disabled)):hover{color:var(--bl
 .form [aria-invalid=true],.field[aria-invalid=true]{border-color:#da364a!important;background:#fff9f8;box-shadow:0 0 0 2px #da364a12}
 .form [aria-invalid=true]:focus,.field[aria-invalid=true]:focus{outline:2px solid #d8354938;outline-offset:1px}
 .form:has([aria-invalid=true])>.help{display:none}
+.addressFix{gap:8px;margin-top:-10px}
+.addressFix .bt{max-width:100%;height:auto;min-height:32px;white-space:normal;overflow-wrap:anywhere;color:var(--blue)}
 .fieldIssue{display:block;font-size:12.5px;line-height:1.55;color:#be273e;font-weight:500;overflow-wrap:anywhere}
 label.form:has([aria-invalid=true]){color:#af2037}
 :is(.form,.pillSet,.field){scroll-margin-block:24px}
@@ -1034,7 +1065,7 @@ label.form:has([aria-invalid=true]){color:#af2037}
 .connectCmd>div:not([hidden]){margin-top:12px}
 .connectCmd [hidden],#dockerChooser[hidden]{display:none!important}
 #dockerChooser{padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#f8faff}
-#dockerChooser .between,#dockerTargetInfo:not(:empty){margin-top:9px}
+#dockerChooser .between,#dockerChooser>.link,#dockerTargetInfo:not(:empty){margin-top:9px}
 #dockerChooser .between .link{font-size:12px}
 section.pluginGuide{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .pluginGuide pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6fa;padding:12px;border-radius:8px;user-select:all;margin:10px 0}
@@ -1597,11 +1628,43 @@ function clearIssue(el){
  const id=el?.dataset?.issue
  if(!id)return
  document.getElementById(id)?.remove()
+ document.getElementById(id+'Fix')?.remove()
  el.removeAttribute('aria-invalid')
  const rest=(el.getAttribute('aria-describedby')||'').split(' ').filter(k=>k&&k!==id)
  if(rest.length)el.setAttribute('aria-describedby',rest.join(' '))
  else el.removeAttribute('aria-describedby')
  delete el.dataset.issue
+}
+// Only suggest corrections. The user chooses the target, then runs the normal checks.
+function suggestAddress(el,error){
+ const raw=el.value.trim(),choices=[]
+ if(el.id==='host'&&/^https?:\/\/[a-z0-9.-]+(?::\d+)?(?:[/?#]|$)/i.test(raw)){
+  let url
+  try{url=new URL(raw)}catch{return}
+  if(!url.username&&!url.password&&/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(url.hostname)){
+   choices.push(['使用域名 '+url.hostname,url.hostname])
+  }
+ }else if(el.hasAttribute('data-target-url')&&/^(?:[a-z0-9.-]+|\[[0-9a-f:]+\])(?::[1-9]\d{0,4})?\/?$/i.test(raw)){
+  try{new URL('http://'+raw)}catch{return}
+  for(const proto of ['http','https'])choices.push(['使用 '+proto.toUpperCase(),proto+'://'+raw])
+ }
+ if(!choices.length)return
+ const fixes=document.createElement('div')
+ fixes.className='addressFix flex wrap'
+ fixes.id=error.id+'Fix'
+ for(const [label,value] of choices){
+  const button=document.createElement('button')
+  button.type='button'
+  button.className='bt sm'
+  button.textContent=label
+  button.addEventListener('click',()=>{
+   el.value=value
+   el.dispatchEvent(new Event('input',{bubbles:true}))
+   el.focus()
+  })
+  fixes.append(button)
+ }
+ el.closest('label.form')?.after(fixes)
 }
 let issueNumber=0
 function showIssues(issues){
@@ -1620,6 +1683,7 @@ function showIssues(issues){
   error.textContent=message
   const group=el.closest('.pillSet')||el.closest('label:not(.form)')
   ;(group||el).after(error)
+  if(key==='host'||key==='origin')suggestAddress(el,error)
   el.dataset.issue=error.id
   el.setAttribute('aria-invalid','true')
   el.setAttribute('aria-describedby',[(el.getAttribute('aria-describedby')||''),error.id].join(' ').trim())
@@ -1642,12 +1706,14 @@ document.addEventListener('change',e=>{if(e.target.type==='file')clearIssue(e.ta
 const sheet=$('#sheet'), pop=$('#pop');
 const closeBtn=btn('close','取消');
 function panel(t,body,foot='',modal=false){
+  clearToast()
   if(matchLab||$('#testResults')){cancelMatch();matchLab=null}
   sheet.className=modal?'modal':'drawer';
   sheet.innerHTML=`<div class="sheetHead between"><h2 id="sheetTitle">${t}</h2>${mini('close','x','关闭')}</div><div class="sheetBody">${body}${err}</div>${foot?`<div class="sheetFoot">${foot}</div>`:''}`;
   if(!sheet.open)sheet.showModal(); $('.sheetBody').scrollTop=0; $('.sheetHead button').focus({preventScroll:true});
 }
 let toastTimer;
+function clearToast(){clearTimeout(toastTimer);$('#toast').textContent=''}
 function toast(t){clearTimeout(toastTimer);$('#toast').innerHTML=icon('circle-check',17)+esc(t);toastTimer=setTimeout(()=>$('#toast').innerHTML='',3100);}
 const pages=[
  ['overview','安全概览','layout-dashboard'],['events','安全事件','shield-alert'],['cases','误报复核','clipboard-check'],
@@ -1673,7 +1739,7 @@ const dockerPaused=s=>s.docker&&appState(dockerName(s)).paused
 const addressField=(docker,origin)=>docker?
  field('Docker 应用地址',input('origin',origin,'placeholder="orders-api:8080" maxlength="180" spellcheck="false"'),
  '填服务名和容器内部端口，如 orders-api:8080。默认 HTTP，也可填 https://orders-api:8443。轻盾与应用需加入同一 Docker 网络。'):
- field(targetLabel,input('origin',origin,'placeholder="http://127.0.0.1:8080" maxlength="180" spellcheck="false"'),
+ field(targetLabel,input('origin',origin,'data-target-url placeholder="http://127.0.0.1:8080" maxlength="180" spellcheck="false"'),
  dockerAvailable()?'填写完整后端地址，例如 http://192.168.1.20:8080。容器内的 127.0.0.1 指向轻盾自己。':'填写后端服务地址，如 http://127.0.0.1:8080。内网请用实际 IP 和端口。')
 async function copyConnect(){
  if(!updateDetector()){
@@ -1720,12 +1786,49 @@ function chooseNginx(){
   $('#proxy').readOnly=!!wizardContainer
  }
 }
-async function refreshNginxTargets(){
+// Detect a host-level Baota install separately from an Nginx container.
+// A pending check or a stale response must never populate another form.
+async function refreshNginxTargets(auto=false){
  const box=$('#dockerChooser'),step=$('#siteNginxEnv'),ip=$('#proxy')
  if(!box||!step)return
  const seq=++containerRequest
+ const check=$('#sheet [data-do=checkSite]')
+ clearIssue(step)
+ if(check)check.disabled=step.value==='panel'
+ box.setAttribute('aria-live','polite')
+ box.dataset.probe=''
  const previous=wizardContainer?.id
  wizardContainer=null
+ if(step.value==='panel'){
+  ip.value='';ip.readOnly=true;ip.closest('label').hidden=true
+  box.dataset.probe='pending'
+  box.hidden=false;box.innerHTML='<div class="small sub">正在检查宝塔 Nginx 和实际连接来源…</div>'
+  try{
+   const info=typeof request==='undefined'?{available:true,proxy:'172.20.0.1',detector:'127.0.0.1:9080'}:await request('nginx-panel',{})
+   if(seq!==containerRequest||!box.isConnected||step.value!=='panel')return
+   if(!info.available){
+    if(auto===true){
+     step.value=state.dockerLinked?'docker':defaultNginxEnv()
+     ip.value=state.dockerLinked?'':'127.0.0.1'
+     return refreshNginxTargets()
+    }
+    throw Error('没有找到宝塔 Nginx，请检查启动器是否在宝塔主机运行。')
+   }
+   if(!info.proxy||!info.detector)throw Error('未识别到代理来源，请重新检测。')
+   wizardContainer={panel:true,proxy:info.proxy,detector:info.detector,localConfirm:!!info.localConfirm}
+   box.dataset.probe='ready'
+   if(check)check.disabled=false
+   ip.value=info.proxy
+   box.innerHTML=note('已识别宝塔 Nginx · 可信代理 IP '+esc(info.proxy)+'<br>检测地址 '+esc(info.detector)+'，无需填写转发目标。','ok')+
+    (info.localConfirm?'<p class="small sub">当前通过 HTTP 远程访问。可先保存站点，再在宝塔终端确认接入。使用 HTTPS 登录可直接在页面确认。</p>':'')
+  }catch(e){
+   if(seq!==containerRequest||!box.isConnected||step.value!=='panel')return
+   box.dataset.probe='failed'
+   box.innerHTML=note(esc(e.message),'warn')
+  }
+  box.insertAdjacentHTML('beforeend',btn('refreshNginx','重新检测','refresh-cw','link'))
+  return
+ }
  ip.readOnly=false
  ip.closest('label').hidden=step.value.startsWith('docker')
  box.hidden=!step.value.startsWith('docker')
@@ -1757,6 +1860,11 @@ function dockerGuide(c){
  return '<section class="pluginGuide"><div class="between"><b>Docker · '+esc(c.name)+'</b>'+tag('已选择','info')+'</div><p>发布后自动检查容器、检测连接和 njs。确认接入时再备份并写入配置。</p>'+describeContainer(c)+'</section>'+note('检测服务不可用时，Nginx 继续转发，轻盾暂时无法拦截请求。','warn')
 }
 function nginxSelectionValid(){
+ if($('#siteNginxEnv')?.value==='panel'){
+  if(wizardContainer?.panel&&val('proxy')===wizardContainer.proxy)return true
+  $('#dockerChooser')?.scrollIntoView({block:'nearest'})
+  return false
+ }
  if(!$('#siteNginxEnv')?.value.startsWith('docker'))return true
  if(wizardContainer)return true
  fail('请选择可用的 Nginx 容器，或改用宿主机命令。',$('#nginxTarget')?'nginxTarget':'siteNginxEnv')
@@ -1807,7 +1915,13 @@ function updateDetector(){
  return (!docker||valid)&&(!(external||docker)||ok)
 }
 function pluginGuide(s,migrating=false,creating=false){
+ if(creating&&s.entry==='nginx'&&wizardContainer?.panel)return note(wizardContainer.localConfirm?'已自动识别可信代理。保存后请在宝塔终端确认接入，或通过 HTTPS 登录后在页面确认。确认前本站不会收到检测流量。':'宝塔 Nginx · 已验证连接来源。发布后自动匹配本站转发路径，并检查 Lua 或 njs。确认接入前不会修改 Nginx。')
  if(creating&&s.entry==='nginx'&&wizardContainer?.id)return dockerGuide(wizardContainer)
+ if(!creating&&!migrating&&s.entry==='nginx'){
+  return '<section class="pluginGuide"><div class="between wrap"><b>宝塔 Nginx</b>'+btn('panelAttach','检测并接入','list-checks','bt primary sm',s.id)+'</div><p>自动识别本站转发路径、可用模块和可信代理 IP。确认后先备份，再平滑重载。</p>'+
+   '<div class="flex wrap">'+btn('dockerAttach','接入 Docker 中的 Nginx','boxes','bt sm',s.id)+(localProxy(s)?btn('checkProxy','其他本机 Nginx','list-checks','bt sm',s.id):'')+'</div>'+
+   '<details><summary>命令行接入</summary>'+connectCommand(s,!localProxy(s))+'</details></section>'+note('检测服务不可用时，Nginx 仍按原配置转发，轻盾暂时无法拦截。','warn')
+ }
  const name=adapters[s.entry],local=localProxy(s)&&!migrating
  const effect=canReload(s)?'配置检查通过后平滑重载。':'写入后需按原运维方式重新加载代理。'
  const noteText=s.entry==='nginx'?'自动检测 njs，缺少时可确认安装兼容版本。':s.entry==='traefik'?'使用本机 YAML 路由文件，需指定工作目录。':s.entry==='haproxy'?'需要 Lua，适用于已完整缓冲的小请求。':''
@@ -1821,7 +1935,7 @@ function pluginGuide(s,migrating=false,creating=false){
 function proxyDialog(s,r,simulated=false){
  const name=adapters[s.entry],preview=r.state==='preview',reload=r.reload
  const messages={
-  preview:'已找到匹配的代理配置，尚未修改。确认前请核对域名。',
+  preview:r.panel&&!r.count?'已找到本站接入文件，无需重复写入。确认后验证检测连接。':'已找到匹配的代理配置，尚未修改。确认前请核对域名。',
   present:'已有本站的接入配置，本次没有重复写入。',
   prepared:'配置已写入。请按原运维方式重新加载 '+name+'，再验证检测结果。',
   reload_requested:'配置检查通过，已向 '+name+' 发送重载请求。',
@@ -1829,21 +1943,22 @@ function proxyDialog(s,r,simulated=false){
  }
  const backups=Object.entries(r.backups||{})
  const install=preview&&r.installNjs
- const action=r.container?(install?'安装 njs 并一键接入':'一键接入'):install?'安装 njs 并接入':reload?'备份并接入':'备份并写入配置'
+ const action=r.panel?(r.count?'一键接入':'验证并同步'):r.container?(install?'安装 njs 并一键接入':'一键接入'):install?'安装 njs 并接入':reload?'备份并接入':'备份并写入配置'
  panel(preview?'确认自动接入':'代理接入结果',
   note((simulated?'演示 · ':'')+messages[r.state],r.state==='audit_incomplete'?'warn':preview?'':'ok')+
-  props([['访问域名',esc(s.host)],['反向代理',esc(name+(r.nginx?' '+r.nginx:''))],...(r.container?[['Docker 容器',esc(r.container)],['检测连接','已通过']]:[]),...(r.njs?[['njs 模块',esc(r.njs)]]:[]),['接入范围',esc(r.scope)],...(preview?[['即将修改',r.count+' 个配置文件，自动备份原文件'],['加载方式',reload?'检查通过后自动平滑重载':'仅写入文件，需自行重载或重启代理']]:[])],'lined')+
+  props([['访问域名',esc(s.host)],['反向代理',esc((r.panel?'宝塔 ':'')+name+(r.nginx?' '+r.nginx:''))],...(r.panel?[['检测模块',esc(r.module)],['可信代理 IP',esc(r.peer)+(preview&&r.peer!==s.proxy?'（自动更新，原为 '+esc(s.proxy)+'）':'（已识别）')],['检测地址',esc(r.detector)]]:[]),...(r.container?[['Docker 容器',esc(r.container)],['检测连接','已通过']]:[]),...(r.njs?[['njs 模块',esc(r.njs)]]:[]),['接入范围',esc(r.scope)],...(preview&&(!r.panel||r.count)?[['即将修改',r.count+' 个配置文件，自动备份原文件'],['加载方式',reload?'检查通过后自动平滑重载':'仅写入文件，需自行重载或重启代理']]:[])],'lined')+
   (r.temporary?note('当前配置仅保留在此容器，重建容器后需重新接入。','warn'):'')+
-  (install?note('轻盾会核验来源并试加载 HTTP 模块，不会升级 Nginx。安装或配置检查失败时保留原配置。') : preview?note('确认操作将写入系统管理的操作记录。'+(reload?'检查或重载命令失败时恢复原配置。':'轻盾不会停止或重启代理。')):note('请访问本站，用轻盾的请求统计或安全事件核对是否收到检测请求。'))+
+  (install?note('轻盾会核验来源并试加载 HTTP 模块，不会升级 Nginx。安装或配置检查失败时保留原配置。') : r.panel?note(preview?'仅用于本站。确认后验证检测连接，配置检查失败时恢复原文件。':'检测连接已通过。点击「验证流量」，确认本站的新请求能到达轻盾。'):preview?note('确认操作将写入系统管理的操作记录。'+(reload?'检查或重载命令失败时恢复原配置。':'轻盾不会停止或重启代理。')):note('请访问本站，用轻盾的请求统计或安全事件核对是否收到检测请求。'))+
   (backups.length?'<details class="pluginGuide"><summary>查看备份位置</summary>'+backups.map(([f,b])=>'<p>'+esc(f)+'</p><pre>'+esc(b)+'</pre>').join('')+'</details>':''),
-  preview?btn('close','暂不接入')+btn('applyProxy',action,'check','bt primary',s.id):btn('close','完成','check','bt primary'),true)
+  preview?btn('close','暂不接入')+btn('applyProxy',action,'check','bt primary',s.id):!simulated&&['reload_requested','present'].includes(r.state)
+   ?btn('close','稍后验证')+btn('verifyTraffic','验证流量','activity','bt primary',s.id):btn('close','完成','check','bt primary'),true)
 }
 function demoProxy(id){
  const s=siteOf(id)
  proxyDialog(s,{state:'preview',scope:'检查本站请求，保留原有转发',count:1,reload:canReload(s),...(s.entry==='nginx'?{nginx:'1.30.8',njs:'缺少模块，将从 nginx.org 安装 njs 1.0.2',installNjs:true}:{})},true)
 }
 function targetField(s){
- if(pluginSite(s))return dockerAvailable()?field('关联 Docker 应用（选填）',input('origin',s.docker?s.origin:'','placeholder="orders-api:8080" maxlength="180" spellcheck="false"'),'按服务名统一暂停或恢复访问。这里只用于关联应用，轻盾不会连接该地址。'):''
+ if(pluginSite(s))return dockerAvailable()?'<details class="pluginGuide"><summary>高级设置 · 关联应用（选填）</summary>'+field('关联 Docker 应用（选填）',input('origin',s.docker?s.origin:'','placeholder="orders-api:8080" maxlength="180" spellcheck="false"'),'只有多个站点需要一起暂停或恢复时才填写。留空不影响防护。')+'</details>':''
  if(!dockerAvailable())return addressField(false,s.origin)
  return '<div class="dockerTarget">'+choices('targetType',[['docker','Docker 应用','用服务名连接'],['address','IP 或域名','用完整网址连接']],s.docker?'docker':'address')+
  '<div id="originEditor">'+addressField(s.docker,s.origin)+'</div></div>'
@@ -2020,11 +2135,13 @@ function curve(points){
 function gradient(id,color,alpha){
  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity="${alpha}"/><stop offset="100%" stop-color="${color}" stop-opacity=".015"/></linearGradient></defs>`;
 }
+let observedLimits=()=>0;
 function stat([label,ic,c,bg],j){
+ const observed=j===3?observedLimits():0;
  const n=total(j),prior=selected().some(s=>s.stats[j]),delta=growth(j),up=delta>0;
  const d=curve(wave[j].map((v,i,a)=>[2+i*96/(a.length-1),n?39-v:38]));
  return `<button class="card stat" data-do="stat" data-id="${j}" style="--accent:${c};--shade:${bg}">
- <span class="label"><span class="tile">${icon(ic,18)}</span>${label}</span><span class="number block">${num(n)}</span>
+ <span class="label"><span class="tile">${icon(ic,18)}</span>${label}</span><span class="number block">${num(n)}${observed?` <span class="rateObserved amber">超额仅记录 ${num(observed)} 次</span>`:''}</span>
  <span class="compare">${prior?'较上'+({day:'一日',week:'一周',hour:'一小时'})[range]+`<b class="${up?'green':'red'}">${icon(up?'arrow-up-right':'arrow-down-right',14)}${Math.abs(delta).toFixed(1)}%</b>`:'暂无对比数据'}</span>
  <svg class="spark" viewBox="0 0 100 45" aria-hidden="true">${gradient('s'+j,c,.21)}<path fill="url(#s${j})" d="${d} L98,45 L2,45 Z"/><path d="${d}" stroke="${c}" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>`;
 }
@@ -2084,15 +2201,20 @@ function drawPlot(){
  };
  el.onpointerleave=()=>{tip.hidden=true;hover.innerHTML=''};
 }
+function matchesAction(e,action){
+ if(action==='rateAll')return e.action==='rate'||e.rateResult==='would_limit';
+ if(action==='rateObserve')return e.rateResult==='would_limit';
+ return !action||e.action===action;
+}
 function filtered(home=false){
  const a=home?freshFilter():filter;
  const q=a.query.toLowerCase().trim(),ip=canonicalIP(q);
- return events.filter(e=>(!siteId||siteId===e.site)&&now()-e.time<=hours[range]*hour&&(!a.action||e.action===a.action)&&(!a.type||e.kind===a.type)&&
-  (ip?ip===e.ip:[e.id,e.host,e.path,e.method,e.kind,e.ip,ruleName(e.rule)].join(' ').toLowerCase().includes(q)));
+ return events.filter(e=>(!siteId||siteId===e.site)&&now()-e.time<=hours[range]*hour&&matchesAction(e,a.action)&&(!a.type||e.kind===a.type)&&
+  (ip?ip===e.ip:[e.id,e.host,e.path,e.method,e.kind,e.ip,e.client,ruleName(e.rule)].join(' ').toLowerCase().includes(q)));
 }
 function pathTag(e){return `<span class="path"><span class="verb ${e.method.toLowerCase()}">${e.method}</span><span class="mono">${esc(e.path)}</span></span>`}
 function eventTable(rows,home=false){
- return table(['时间','站点','触发原因','请求方法与路径','处理结果','状态码','操作'],rows.map(e=>`<tr data-do="event" data-id="${e.id}"><td>${stamp(e.time,home&&e.time>nowBase-14.5*hour?'t':'full')}</td><td>${esc(e.host)}${!home&&e.ip?'<span class="eventIPText mono">'+esc(e.ip)+'</span>':''}</td><td>${e.kind}</td><td>${pathTag(e)}</td><td>${tag(...actions[e.action],true)}</td><td>${e.code}</td><td>${btn('event','详情'+icon('chevron-right',14),'','link',e.id)}</td></tr>`).join(''),empty('没有匹配的事件样本','原型仅保留少量脱敏记录，图表展示模拟全量统计。',home?'':btn('clearFilters','清除筛选','','bt sm')),'eventRows');
+ return table(['时间','站点 / 来源 IP','触发原因','请求方法与路径','处理结果','状态码','操作'],rows.map(e=>`<tr data-do="event" data-id="${e.id}"><td>${stamp(e.time,home&&e.time>nowBase-14.5*hour?'t':'full')}</td><td>${esc(e.host)}<span class="eventIPText mono">${esc(e.ip||(e.client?'标识 '+e.client:'—'))}</span></td><td>${e.kind}</td><td>${pathTag(e)}</td><td>${tag(...actions[e.action],true)}</td><td>${e.code}</td><td>${btn('event','详情'+icon('chevron-right',14),'','link',e.id)}</td></tr>`).join(''),empty('没有匹配的事件样本','原型仅保留少量脱敏记录，图表展示模拟全量统计。',home?'':btn('clearFilters','清除筛选','','bt sm')),'eventRows');
 }
 function eventResults(){
  const rows=filtered(),last=Math.max(0,Math.ceil(rows.length/8)-1),p=filter.index=Math.min(last,filter.index);
@@ -2217,10 +2339,14 @@ function rememberAccess(){
  const s=siteOf(siteId);
  if(page!=='policy'||!s||!$('#advancedSite')||draft.id!==s.id)return;
  const values={mode:radio('mode'),rate:radio('rate'),methods:chosen('siteMethod'),limit:val('limit'),speed:val('speed'),burst:val('burst'),routes:copy(draft.routes)};
- const base=accessFields(s);
+ const effect=$('#rateEffect .note div'),text=rateEffect(values);
+ if(effect.textContent!==text)effect.textContent=text;
+ const base=accessFields(s),hadDraft=siteDrafts.has(s.id);
+ if(values.rate==='off'){values.speed=base.speed;values.burst=base.burst}
  if(Object.keys(values).every(k=>Array.isArray(values[k])?!changed(values[k],base[k]):String(values[k])===String(base[k])))siteDrafts.delete(s.id);
  else siteDrafts.set(s.id,values);
  $('#accessHint').hidden=!siteDrafts.has(s.id);
+ if(hadDraft!==siteDrafts.has(s.id))refreshPublishActions(s);
 }
 function expandAccess(force=false){
  const box=$('#advancedSite'),open=force||box.hidden;
@@ -2243,18 +2369,86 @@ function focusMode(id){
  const target=id==='911'?$('.siteMethod'):$('input[name="mode"]:checked');
  target.focus({preventScroll:true});target.scrollIntoView({block:'center'});
 }
+function inspectionStatus(s,count=0){
+ if(typeof state==='undefined')return ''
+ const ts=state.inspected?.[s.id]
+ if(!ts&&count)return '<span title="近 24 小时有访问，本次启动或切换配置后尚未收到新请求">'+tag('本版本待验证','amber')+'</span>'
+ if(!ts)return tag('等待检测流量','amber')
+ const today=stamp(ts).slice(0,5)===stamp(now()).slice(0,5)
+ return tag('最近收到 '+stamp(ts,today?'t':'short'),'green')
+}
 function sitePage(){
+ const live=typeof state!=='undefined',counts=live?dayRequests():null;
  const rows=sites.map(s=>{
   const active=effectiveAt(s.id).flatMap(enabledRules).length;
   const dirty=builtinChanges(s).length||siteDrafts.has(s.id)||publishedPlans.some(p=>siteEdits.has(localKey(p,s.id)));
-  return `<tr data-do="policy" data-id="${s.id}">
-   <td><b>${esc(s.host)}</b>${dirty?tag('待发布','amber'):''}<div class="small sub">${s.docker?'Docker · '+esc(dockerName(s)):s.kind} · ${attachText[s.entry]}</div></td>
-   <td>${modeTag(s) + (dockerPaused(s)?tag("已暂停访问","amber",true):"")}</td><td>内置 ${s.builtinIds.length} 条 · 自定义 ${active} 条</td>
-   <td>${ipTotal(s.id)} 条封禁</td><td>${featureKeys(s).length} 项启用</td>
-   <td><div class="flex wrap">${s.docker?btn('appTraffic',dockerPaused(s)?'恢复访问':'暂停访问','','link',s.id):''}${btn('policy','配置站点'+icon('chevron-right',14),'','bt sm',s.id)}</div></td></tr>`;
+  const volume=live?btn('siteOverview',num(counts.get(s.id)||0),'','link',s.id,'data-volume="'+esc(s.id)+'" aria-label="查看 '+esc(s.host)+' 的请求概览"'):featureKeys(s).length+' 项启用';
+  const verify=live?btn('verifyTraffic','验证流量','','link',s.id):'';
+  return `<tr data-do="policy" data-id="${esc(s.id)}">
+   <td><b>${esc(s.host)}</b>${dirty?tag('待发布','amber'):''} <span data-inspection="${esc(s.id)}">${inspectionStatus(s,counts?.get(s.id))}</span><div class="small sub">${s.docker?'Docker · '+esc(dockerName(s)):s.kind} · ${attachText[s.entry]}</div></td>
+   <td>${modeTag(s) + (dockerPaused(s)?tag("已暂停访问","amber",true):"")}<div class="small sub">限流${rateText[s.rate]}</div></td>
+   <td>内置 ${s.builtinIds.length} 条 · 自定义 ${active} 条</td>
+   <td>${btn('openBans',ipTotal(s.id)+' 条封禁','','link',s.id)}</td><td>${volume}</td>
+   <td><div class="flex wrap siteActions">${s.docker?btn('appTraffic',dockerPaused(s)?'恢复访问':'暂停访问','','link',s.id):''}${verify}${btn('policy','配置站点'+icon('chevron-right',14),'','bt sm',s.id)}${btn('deleteSite','删除','','link red',s.id,'aria-label="删除站点 '+esc(s.host)+'"')}</div></td></tr>`;
  }).join('');
- return title('站点管理',addSite())+`<section class="card stationList">${head('已接入站点',tag(sites.length+' 个站点','blue'))}
- ${table(['域名与接入方式','防护模式','已启用规则','IP 封禁','防护与服务','操作'],rows,'','tall')}</section>`;
+ const search=sites.length>1?`<label class="search">${icon('search',15)}<input type="search" id="findSite" aria-label="搜索站点" placeholder="搜索域名或 Docker 应用" autocomplete="off"></label>`:'';
+ const tools='<div class="tools">'+search+btn('refresh','刷新','refresh-cw','bt sm')+'</div>';
+ return title('站点管理',addSite())+`<section class="card stationList">${head('站点列表 <span class="sub small" id="siteCount">'+sites.length+' 个站点</span>',tools)}
+ ${table(['域名与接入方式','规则与限流','已启用规则','IP 防护',live?'近 24 小时请求':'防护与服务','操作'],rows,'','tall')}
+ <div id="noSitesFound" hidden>${empty('没有匹配的站点','请换一个关键词，或清除搜索。',btn('resetSiteSearch','清除搜索','','bt sm'))}</div></section>`;
+}
+function filterSites(q){
+ const key=q.toLowerCase().trim()
+ let matches=0
+ for(const row of $$('.stationList tr[data-do="policy"]')){
+  const s=siteOf(row.dataset.id)
+  row.hidden=!s.host.includes(key)&&!dockerName(s).includes(key)
+  if(!row.hidden)matches++
+ }
+ $('#siteCount').textContent=(key?matches+' / ':'')+sites.length+' 个站点'
+ $('#noSitesFound').hidden=!!matches
+ $('.stationList .tableWrap').hidden=!matches
+}
+function deleteSite(id){
+ const s=siteOf(id);if(!s)return;
+ const warning=pluginSite(s)
+  ?'如已在 '+adapters[s.entry]+' 接入插件，请先移除该域名的轻盾检测配置。删除站点不会修改代理配置。'
+  :'轻盾将停止转发该域名的请求。请先切换访问流量，否则网站将无法访问。';
+ const paused=dockerPaused(s)?'本站的暂停访问也将失效。':'';
+ const ack=pluginSite(s)?'':'<label class="checkrow"><input type="checkbox" id="trafficMoved">我已切换流量或确认该站点不再使用</label>';
+ panel('删除站点',`<div class="inline removeHost">${icon('globe',20)}<b>${esc(s.host)}</b></div>
+  <div class="removeText">删除后立即停止本站防护，清除本站专属规则、草稿、IP 封禁和防护例外。${paused}</div>
+  <div class="small sub">保留共享策略、其他站点和历史记录。${s.docker?'不会删除或停止 Docker 容器。':''}</div>`+
+  note(warning,'warn')+ack,closeBtn+btn('confirmDeleteSite','确认删除','','bt danger',id),true);
+ sheet.classList.add('deleteSite');
+}
+function deletionTarget(id){
+ const ack=$('#trafficMoved');
+ if(ack&&!ack.checked)return fail('请先确认访问流量已切换或该站点已停用。','trafficMoved');
+ return siteOf(id);
+}
+// Local drafts can contain unpublished bindings. Drop only the removed
+// site's references, leaving edits for other sites intact.
+function forgetSite(id){
+ const detach=list=>list.filter(p=>p.localFor!==id).map(p=>{
+  p.bind=p.bind.filter(k=>k!==id);
+  if(p.paused){p.paused=p.paused.filter(k=>k!==id);if(!p.paused.length)delete p.paused}
+  return p;
+ });
+ plans=detach(plans);publishedPlans=detach(publishedPlans);
+ if(!getPlan())planId=plans[0]?.id||'';
+ siteDrafts.delete(id);builtinEdits.delete(id);attackWindows.delete(id);
+ if(expandedSite===id)expandedSite='';
+ for(const key of siteEdits.keys())if(key.endsWith('@'+id))siteEdits.delete(key);
+}
+function confirmDeleteSite(id){
+ const s=deletionTarget(id);if(!s)return;
+ sites=sites.filter(st=>st.id!==id);
+ forgetSite(id);
+ for(const b of ipBans)if(b.site===id&&banActive(b))b.ended=now();
+ for(const g of grants)if(g.site===id)g.included=false;
+ saveVersion('删除站点 '+s.host,'从轻盾移除本站防护');
+ go('sites');toast('已删除站点 '+s.host);
 }
 function workspaceAction(action,key,label,value,ic,accent,attrs='',extra=''){
  return btn(action,`<span class="hubIcon ${accent}">${icon(ic,20)}</span><span class="grow"><span class="entryTitle">${label}${extra}</span><span class="sub ellipsis">${esc(value)}</span></span>${icon(action==='toggleAccess'?'chevron-down':'chevron-right',16,'muted')}`,'','siteShortcut',key,attrs);
@@ -2273,7 +2467,7 @@ function functionRows(s,group){
  }).join('');
  const ip=btn('openBans',icon('shield-ban',17,'stationIcon')+'<span id="siteIPLabel" class="grow">'+ipBrief(s)+'</span>'+icon('chevron-right',15,'muted'),'','stationRow stationIP',s.id);
  return `<section class="card stationPanel" tabindex="-1" id="${guard?'siteGuard':'siteServices'}">
- ${head(guard?'访问防护':'站点服务')}${guard?ip:''}${list}</section>`;
+ ${head(guard?'访问防护':'站点服务')}${guard?ip:''}${typeof state!=='undefined'?siteTasks(s,guard):''}${list}</section>`;
 }
 function policyPage(){
  const s=siteOf(siteId);
@@ -2282,8 +2476,9 @@ function policyPage(){
  const todo=cases.filter(c=>unresolved(c)&&eventOf(c.event).site===s.id).length;
  const hits=siteHits(s).length;
  const mode=temporaryMode(s)?'临时观察':modeText[s.mode];
- const rate=s.rate==='off'?'限流关闭':s.rate==='block'?'限流 '+s.speed+' 次/秒':'限流观察';
- const tools=btn('engineLab','规则测试','play','bt',s.id)+btn('recommended','推荐配置','zap','bt',s.id)+btn('addSiteRule','新增规则','plus','bt primary');
+ const rate=s.rate==='off'?'限流关闭':'限流'+rateText[s.rate]+' · '+s.speed+' 次/秒，突发 '+s.burst;
+ const verify=typeof state!=='undefined'?btn('verifyTraffic','验证流量','activity','bt',s.id):btn('recommended','推荐配置','zap','bt',s.id);
+ const tools=verify+btn('engineLab','规则测试','play','bt',s.id)+btn('addSiteRule','新增规则','plus','bt primary');
  const top=`<div id="siteTop" class="siteToolbar between wrap" tabindex="-1">
  <div class="flex">${mini('go','arrow-left','返回站点列表','sites','bt square')}<h1>站点配置</h1>${sitePick(false)}</div>
  <div class="tools">${tools}</div></div>
@@ -2291,7 +2486,7 @@ function policyPage(){
  ${workspaceAction('site',s.id,pluginSite(s)?attachText[s.entry]+'配置':'接入与转发',s.kind+' · '+attachText[s.entry],'globe','hue0')}
  ${workspaceAction('toggleAccess',s.id,'防护、限流与路径',mode+' · '+rate,'sliders-horizontal','hue2','aria-controls="advancedSite" aria-expanded="'+(expandedSite===s.id)+'"','<span id="accessHint" class="amber small" '+(siteDrafts.has(s.id)?'':'hidden')+'>待发布</span>')}
  ${workspaceAction('localGrants',s.id,'防护例外',grantsHere+' 项生效 · '+todo+' 项待复核','key-round','hue3')}
- ${workspaceAction('localReport',s.id,'规则命中统计','近 24 小时 · '+hits+' 次命中','chart-line','hue1')}
+ ${workspaceAction('localReport',s.id,'规则命中统计','近期明细 · '+hits+' 次命中','chart-line','hue1')}
  </section>`;
  const shortcuts=[['siteTop','站点'],['siteRules','内置规则'],['siteCustom','自定义规则'],['siteGuard','访问防护'],['siteServices','站点服务']];
  const jump=`<nav class="stationJump" aria-label="定位本站设置">${shortcuts.map(([id,label])=>btn('scrollToSite',label,'','',id)).join('')}</nav>`;
@@ -2312,9 +2507,9 @@ function migrateNginx(id){
 function siteDetail(id){
  const s=siteOf(id);
  panel(pluginSite(s)?attachText[s.entry]+'配置':'接入与转发',`<div class="between wrap"><b class="inline">${icon('globe',17)}${esc(s.host)}</b>${modeTag(s)}</div>`+
- props([['站点类型',s.kind],['接入方式',attachText[s.entry]],[pluginSite(s)?'检测端口':'WAF 接收端口',ingress(s)],...(s.entry==='direct'?[['TLS 证书',btn('hubOpen',featureTitle('cert')+icon('chevron-right',14),'','link','cert')]]:[])],'lined')+
+ props([['站点类型',s.kind],['接入方式',attachText[s.entry]],[pluginSite(s)?dockerAvailable()?'容器内检测端口':'检测端口':'WAF 接收端口',ingress(s)],...(s.entry==='direct'?[['TLS 证书',btn('hubOpen',featureTitle('cert')+icon('chevron-right',14),'','link','cert')]]:[])],'lined')+
  targetField(s)+
- (s.entry!=='direct'?proxyField(s):'')+
+ (s.entry==='nginx'?'<details class="pluginGuide"><summary>当前可信代理 IP · '+esc(s.proxy)+'</summary>'+proxyField(s)+'</details>':s.entry!=='direct'?proxyField(s):'')+
  (pluginSite(s)?pluginGuide(s):note('修改后先检查连接，确认发布后才会生效。'))+
  (s.entry==='proxy'?field('改用内置插件',select('migrationAdapter',Object.entries(adapters),'nginx'))+btn('migrateNginx','查看切换步骤','arrow-right','bt',id):'')+
  btn('simulate','模拟一条正常请求','play','bt',s.id),btn('close','关闭')+btn('checkOrigin','预览修改','arrow-right','bt primary',id));
@@ -2395,17 +2590,17 @@ function wizardStep(k){
   closeBtn+btn('step2','下一步'+icon('arrow-right',16),'','bt primary'),true);
  }else if(k===2){
   panel('接入站点',steps(2)+field('访问域名',input('host',w.host,'placeholder="www.example.com" maxlength="120" spellcheck="false"'),'填写访客访问的域名，例如 www.example.com，不含协议、端口或路径。')+
-  (w.entry==='nginx'?field('Nginx 运行环境',select('siteNginxEnv',nginxEnvs,wizardNginxEnv||defaultNginxEnv()))+'<div id="dockerChooser" hidden></div>':'')+
+  (w.entry==='nginx'?field('Nginx 运行环境',select('siteNginxEnv',[['panel','宝塔 Nginx · 自动识别'],...nginxEnvs],wizardNginxEnv||(typeof state!=='undefined'&&state.os==='linux'?'panel':defaultNginxEnv())))+'<div id="dockerChooser" hidden></div>':'')+
   targetField(w)+
   initialRules(w)+
   (d?field('HTTPS 证书',select('cert',[['match','使用与域名匹配的示例证书'],['expired','模拟证书过期']],w.cert||'match'),'仅演示证书状态，无需上传私钥。'):proxyField(w))+
-  note(attachText[w.entry]+' · '+ingress(w)+' · '+w.kind+' · 首次发布时，防护规则只记录，不拦截。'),
+  note(attachText[w.entry]+' · '+(w.entry==='nginx'?'':ingress(w)+' · ')+w.kind+' · 首次发布时，防护规则只记录，不拦截。'),
   btn('back1','上一步')+btn('checkSite','检查配置','list-checks','bt primary'),true);
-  if(w.entry==='nginx'&&wizardNginxEnv.startsWith('docker'))refreshNginxTargets()
+  if(w.entry==='nginx'&&($('#siteNginxEnv').value==='panel'||wizardNginxEnv.startsWith('docker')))refreshNginxTargets(!wizardNginxEnv)
  }else{
-  panel('接入站点',steps(3)+note('模拟检查通过，确认后将创建配置 R'+(rev+1)+'。','ok')+props([['访问域名',esc(w.host)],['接入方式',attachText[w.entry]+' · '+ingress(w)],...(pluginSite(w)&&!w.docker?[]:[[w.docker?'Docker 应用':targetLabel,esc(w.origin)]]),[d?'HTTPS 证书':pluginSite(w)?adapters[w.entry]+' IP':proxyLabel,d?'示例证书 · 有效':esc(w.proxy)],['站点类型',w.kind+' · '+media(w)],['内置规则',builtinSnapshot(w)+(siteOf(w.copyRules)?'复制自 '+esc(siteOf(w.copyRules).host):'')],['请求方法',w.methods.join('、')],['请求体大小上限','1 MiB'],['防护 / 限流','观察 / 关闭']])+
+  panel('接入站点',steps(3)+note('模拟检查通过，确认后将创建配置 R'+(rev+1)+'。','ok')+props([['访问域名',esc(w.host)],['接入方式',w.entry==='nginx'&&wizardContainer?.panel?'宝塔 Nginx · '+esc(wizardContainer.detector):attachText[w.entry]+' · '+ingress(w)],...(pluginSite(w)&&!w.docker?[]:[[w.docker?'Docker 应用':targetLabel,esc(w.origin)]]),[d?'HTTPS 证书':pluginSite(w)?adapters[w.entry]+' IP':proxyLabel,d?'示例证书 · 有效':esc(w.proxy)],['站点类型',w.kind+' · '+media(w)],['内置规则',builtinSnapshot(w)+(siteOf(w.copyRules)?'复制自 '+esc(siteOf(w.copyRules).host):'')],['请求方法',w.methods.join('、')],['请求体大小上限','1 MiB'],['防护 / 限流','观察 / 关闭']])+
   (pluginSite(w)?good('检测配置检查通过，转发与证书仍由 '+adapters[w.entry]+' 管理'):good('域名可用，转发目标连接正常'))+(dockerPaused(w)?note('该应用已暂停访问。接入后需手动恢复访问。','warn'):'')+(w.builtinIds.length?good('示例规则包和业务兼容性样本检查通过'):note('当前站点没有选中任何内置检测规则。','warn'))+(pluginSite(w)?pluginGuide(w,false,true):note('演示发布仅更新本页数据，不会修改 DNS、端口或代理配置。')),
-  btn('back2','上一步')+btn('publishSite',w.entry==='nginx'&&wizardContainer?.id?'发布并检查容器':localProxy(w)?'发布并检查接入':pluginSite(w)?'发布站点':'发布并开始观察','check','bt primary'),true);
+  btn('back2','上一步')+btn('publishSite',w.entry==='nginx'&&wizardContainer?.panel?(wizardContainer.localConfirm?'保存并查看接入步骤':'发布并检查宝塔'):w.entry==='nginx'&&wizardContainer?.id?'发布并检查容器':localProxy(w)?'发布并检查接入':pluginSite(w)?'发布站点':'发布并开始观察','check','bt primary'),true);
   if(w.entry==='nginx'&&$('#nginxEnv')&&wizardNginxEnv){
    $('#nginxEnv').value=wizardNginxEnv
    updateDetector()
@@ -3150,10 +3345,21 @@ function simpleGroup(s,g,query){
  ${btn('attack',`<span class="groupContent"><b>${g.name}</b><span class="small">${part?'匹配项 ':''}${n} / ${scope.length} 条${dirty?' · 待发布':''}</span></span>${icon('chevron-right',15,'muted')}`,'','attackItem',g.id)}
  </div>`;
 }
+function togetherButton(){
+ return btn('reviewTogether','一起预览并发布','list-checks','bt primary sm');
+}
+function accessButtons(s){
+ const both=siteDrafts.has(s.id)&&builtinChanges(s).length;
+ return btn('discard','放弃修改')+btn('policyCheck',both?'仅预览防护设置':'检查并预览修改','list-checks',both?'bt':'bt primary')+(both?togetherButton():'');
+}
+function refreshPublishActions(s){
+ $('#sitePending').innerHTML=siteChanges(s);
+ $('#accessActions').innerHTML=accessButtons(s);
+}
 function siteChanges(s){
- const total=builtinChanges(s).length;
+ const total=builtinChanges(s).length,both=siteDrafts.has(s.id);
  return total?`<div class="sitePending between wrap"><b>已修改 ${total} 条内置规则，待发布</b>
- <div class="tools">${btn('engineLab','测试差异','play','bt sm',s.id)+btn('undoSiteRules','撤销修改','','bt sm')}${btn('publishSiteRules','发布修改','check','bt primary sm')}</div></div>`:'';
+ <div class="tools">${btn('engineLab','测试差异','play','bt sm',s.id)+btn('undoSiteRules','撤销修改','','bt sm')}${both?btn('publishSiteRules','仅发布内置规则','','bt sm')+togetherButton():btn('publishSiteRules','发布修改','check','bt primary sm')}</div></div>`:'';
 }
 function simpleBuiltin(s){
  return `<section id="siteRules" tabindex="-1" class="card simpleLibrary">
@@ -3167,7 +3373,7 @@ function refreshSitePicks(){
  const s=siteOf(siteId);
  $('#enabledCount').textContent='已选 '+builtinTarget(s).length+' 条';
  $('#groupGrid').innerHTML=groupGrid($('#ruleSearch').value);
- $('#sitePending').innerHTML=siteChanges(s);
+ refreshPublishActions(s);
  if(sheet.open&&$('#withinGroup')){
   const g=getAttack($('#withinGroup').dataset.group);
   $('#siteGroupCount').textContent=builtinTarget(s).filter(id=>g.ids.includes(id)).length+' / '+g.ids.length+' 条已选';
@@ -3222,6 +3428,12 @@ function updateGroupButtons(){
  });
 }
 
+function rateEffect({rate,speed,burst}){
+ if(rate==='off')return '访问限流已关闭。防护规则和高频访问防护（CC）仍按各自设置执行。';
+ const action=rate==='block'?'超额请求会被拦截，返回 HTTP 429。':'超额只记录，访问限流不会返回 429。';
+ if(!intOK(+speed)||!intOK(+burst))return action+'请填写 1 至 999999 的整数。';
+ return action+'额度满时，同一 IP 可连续请求 '+num(+burst)+' 次，每秒恢复 '+num(+speed)+' 次额度。';
+}
 function accessEditor(s){
  return `<section class="advancedSite" id="advancedSite" ${expandedSite===s.id?'':'hidden'}>
  <div class="stack"><section class="card">
@@ -3230,12 +3442,12 @@ function accessEditor(s){
  ${choices('mode',[['observe','观察','只记录，不拦截'],['block','拦截','拦截时返回 403']],s.mode)}
  <div class="split keep">${field('请求体大小上限 · KiB',numeric('limit',s.limit,1024))}${field('请求体格式',input('media',media(s),'readonly'))}</div>
  <div class="stack" style="gap:8px"><b class="small sub">默认请求方法</b>${methodBoxes(s.methods,'siteMethod')}${hasBuiltin(s,'911100')?'':note('本站未启用请求方法检查（911100），方法清单不会触发内置规则评分。','warn')}</div>
- </div><div class="stack"><h3>访问限流</h3>${choices('rate',[['off','关闭'],['observe','观察'],['block','拦截']],s.rate)}
- <div class="split keep" id="capacity" ${s.rate==='off'?'hidden':''}>${field('每个 IP 每秒请求上限',numeric('speed',s.speed))}${field('突发请求上限（次）',numeric('burst',s.burst))}</div>
- ${note('每个 IP 单独计数。设有单独限制的路径分别统计，其余路径共享默认额度。突发上限允许短时间内集中发送请求。')}
- <div class="sub small">限流独立生效。即使防护规则只观察，限流仍可拦截超额请求并返回 429。</div></div></div></section>
+ </div><div class="stack"><h3>访问限流</h3>${choices('rate',[['off','关闭','不限速'],['observe','观察','超额仅记录'],['block','拦截','超额返回 429']],s.rate)}
+ <div class="split keep" id="capacity" ${s.rate==='off'?'hidden':''}>${field('每个 IP 平均速率（次/秒）',numeric('speed',s.speed))}${field('最大突发量（次）',numeric('burst',s.burst))}</div>
+ <div id="rateEffect" aria-live="polite">${note(rateEffect(s))}</div>
+ <div class="sub small">访问限流与防护模式相互独立。指定路径各自计数，其他路径共享额度。图片、脚本等请求也会计数。</div></div></div></section>
  <section class="card">${head('指定路径设置',btn('editRoute','添加路径','plus','bt sm','new'))}<div id="routeList">${routeList()}</div></section>
- <div class="between wrap"><span class="sub small">只对完全匹配的路径单独设置请求方法和请求体大小，其他路径沿用全站默认设置。</span><div class="tools">${btn('discard','放弃修改')}${btn('policyCheck','检查并预览修改','list-checks','bt primary')}</div></div>${err}</div></section>`;
+ <div class="between wrap"><span class="sub small">只对完全匹配的路径单独设置请求方法和请求体大小，其他路径沿用全站默认设置。</span><div class="tools" id="accessActions">${accessButtons(s)}</div></div>${err}</div></section>`;
 }
 function routeList(){
  return table(['完整路径','请求方法','请求体大小上限','防护 / 限流','操作'],draft.routes.map((r,j)=>`<tr><td class="mono">${esc(r.path)}</td><td>${r.methods.join('、')}</td><td>${r.limit} KiB</td><td>继承站点</td><td>${btn('editRoute','编辑','pencil','link',j)}</td></tr>`).join(''),empty('沿用全站默认设置','需要单独限制某个页面或接口时，点「添加路径」。'));
@@ -3267,13 +3479,13 @@ function differences(s,d){
  for(const path of paths)diff(path,describeRoute(s.routes.find(r=>r.path===path)),describeRoute(d.routes.find(r=>r.path===path)));
  return [...diffs,...builtinDelta(s,d.builtinIds),...hubDiff(s,d)];
 }
-function policyCheck(){
+function policyCheck(together=false){
  const s=siteOf(siteId),d={...copy(s),routes:copy(draft.routes)};
  Object.assign(d,{mode:radio('mode'),rate:radio('rate'),methods:chosen('siteMethod'),limit:+val('limit')});
  if(d.rate!=='off'){d.speed=+val('speed');d.burst=+val('burst')}
  if(!intOK(d.limit)||d.limit>1024)return fail('站点请求体大小上限应为 1 至 1024 KiB 的整数。','limit');
  if(!d.methods.length)return fail('至少保留一种默认请求方法。','.siteMethod');
- if(!intOK(d.speed)||!intOK(d.burst))return showIssues({...(!intOK(d.speed)?{speed:'每秒请求数应为 1 至 999999 的整数。'}:{}),...(!intOK(d.burst)?{burst:'突发请求上限应为 1 至 999999 的整数。'}:{})});
+ if(!intOK(d.speed)||!intOK(d.burst))return showIssues({...(!intOK(d.speed)?{speed:'每秒请求数应为 1 至 999999 的整数。'}:{}),...(!intOK(d.burst)?{burst:'最大突发量应为 1 至 999999 的整数。'}:{})});
  if(d.routes.some(r=>r.limit>d.limit))return fail('有路径的请求体大小超过全站上限，请先调低对应路径的上限。','limit');
  const diff=differences(s,d);if(!diff.length)return fail('尚未修改策略。');
  const blocked=cases.filter(c=>unresolved(c)&&eventOf(c.event).site===s.id);
@@ -3283,8 +3495,11 @@ function policyCheck(){
  if(active.some(g=>g.rule&&!d.routes.some(r=>r.path===g.path&&r.methods.includes(g.method))))return fail('新方法清单与生效中的字段例外冲突，请先撤销对应例外。');
  let extra=active.length?note('将按当前时间和目标重新验证 '+active.length+' 项例外。临时观察在到期前仍然有效。','warn'):'';
  if(s.mode!==d.mode)extra+=note('本站只执行已启用的规则。访问限流单独设置。');
+ if(rateDesc(s)!==rateDesc(d))extra+=note(rateEffect(d)+(d.rate==='block'?'页面同时加载多个资源时也可能触发限流。':''),d.rate==='block'?'warn':'');
  if(switching)extra+='<h3>拦截前确认 · 模拟证据</h3>'+good('关键样本与回调通过，已覆盖高峰场景')+good('无待处理复核、检查缺口或日志丢失')+'<label class="checkrow"><input type="checkbox" id="ack">已确认业务样本、后端访问限制和恢复原接入方式的步骤</label>';
- preview('更新防护策略',[['站点',esc(s.host)],...diff],()=>{Object.assign(s,accessFields(d));siteDrafts.delete(s.id);expandedSite=''},'policy',s.id,{extra,memo:'更新 '+s.host+' 的站点和路径设置'});
+ const apply=()=>{Object.assign(s,accessFields(d));siteDrafts.delete(s.id);expandedSite=''};
+ if(together)return checkBuiltin(true,{site:s,diff,extra,switching,apply});
+ preview('更新防护策略',[['站点',esc(s.host)],...diff],apply,'policy',s.id,{extra,memo:'更新 '+s.host+' 的站点和路径设置'});
 }
 // 版本确认与恢复。回滚只保留当前授权与历史引用的交集。
 function preview(label,diff,apply,dest,scope='',opts={}){
@@ -3299,7 +3514,8 @@ function commit(){
  if(!pending)return;
  const {label,apply,dest,scope,opts}=pending,memo=opts.ask?val('reason'):opts.memo;
  if(!memo)return fail('请填写变更原因。');
- if($('#ack')&&!$('#ack').checked)return fail(opts.ackMessage||'请完成拦截前的业务确认。');
+ if($('#ack')&&!$('#ack').checked)return fail(opts.ackMessage||'请完成拦截前的业务确认。','ack');
+ if($('#ackRules')&&!$('#ackRules').checked)return fail('请确认内置规则调整范围。','ackRules');
  const keepSite=page==='policy'&&scope===siteId&&['policy','grants'].includes(dest);
  const top=window.scrollY;
  pending=null;apply(memo);saveVersion(label,memo);
@@ -3363,6 +3579,7 @@ function browseEvents(action='',type=''){
  filter={...freshFilter(),action,type};go('events',siteId,true);
 }
 function statDetail(j){
+ if(j===3&&observedLimits())return browseEvents(total(3)?'rateAll':'rateObserve');
  if(j)return browseEvents(['','block','would','rate'][j]);
  panel('请求量明细',note('总请求量按请求计数。图表采用模拟汇总值，安全事件列表仅展示脱敏样本。')+props(selected().map(s=>[esc(s.host),num(metricCount(s,0))+' 次']).concat([['总请求量',num(total(0))+' 次']]),'lined'),btn('close','关闭')+btn('allEvents','查看事件样本','','bt primary'));
 }
@@ -4433,13 +4650,16 @@ function builtinSnapshot(s){
  return `<p><b>${g.name}</b> · ${status}</p>`;
  }).join('')}</details>`;
 }
-function checkBuiltin(inSite=false){
+function checkBuiltin(inSite=false,access=null){
  const batch=builtinBatch(),scope=siteId;
+ if(access&&(batch.length!==1||batch[0].s!==access.site))return fail('本站内置规则草稿已发生变化，请重新核对。');
  if(!batch.length)return;
- let extra=note('仅发布上方站点的内置规则选择。停用后该规则不参与检测、评分和自定义策略匹配。历史事件不变。');
- const diff=[],removed=[],memo=[];
+ const impact='停用后该规则不参与检测、评分和自定义策略匹配。历史事件不变。';
+ let extra=access?access.extra+note('本次一起发布本站防护设置和内置规则。'+impact):note('仅发布上方站点的内置规则选择。'+impact);
+ const diff=access?[['站点',esc(access.site.host)],...access.diff]:[],removed=[],memo=[];
  for(const {s,next,diff:ids} of batch){
-  diff.push(['站点','<b>'+esc(s.host)+'</b> · '+(observationSite(s)?'观察':'拦截')],...builtinDelta(s,next));
+  if(!access)diff.push(['站点','<b>'+esc(s.host)+'</b> · '+(observationSite(s)?'观察':'拦截')]);
+  diff.push(...builtinDelta(s,next));
   const enabled=ids.filter(id=>next.includes(id)).length;
   memo.push(s.host+' 启用 '+enabled+' 条，停用 '+(ids.length-enabled)+' 条');
   if(!next.length)extra+=note(esc(s.host)+' 将停用全部内置检测。入口校验和访问限流仍独立执行。','warn');
@@ -4453,12 +4673,13 @@ function checkBuiltin(inSite=false){
  }
  if(removed.length)extra+=note('一并移除失去检测目标的字段例外，恢复规则也不会自动恢复例外。<br>'+removed.map(g=>esc(g.id+' · '+g.host+' · '+ruleName(g.rule)+' · '+g.field)).join('<br>'),'warn');
  const confirm=removed.length||batch.some(b=>!b.next.length);
- if(confirm)extra+=`<label class="checkrow"><input type="checkbox" id="ack">已核对本站防护范围${removed.length?'，同意移除上述字段例外':''}。</label>`;
- preview('调整内置规则分配',diff,()=>{
+ if(confirm)extra+=`<label class="checkrow"><input type="checkbox" id="${access?.switching?'ackRules':'ack'}">已核对本站防护范围${removed.length?'，同意移除上述字段例外':''}。</label>`;
+ preview(access?'更新站点防护与内置规则':'调整内置规则分配',diff,()=>{
+  access?.apply();
   for(const {s,next} of batch){s.builtinIds=[...next];builtinEdits.delete(s.id)}
   if(removed.length){removed.forEach(g=>g.included=false);epoch++}
   if(!inSite)managerTab='builtinAssignments';
- },inSite?'policy':'maintenance',scope,{extra,memo:memo.join('。'),ackMessage:'请确认站点防护范围和相关变更。'});
+ },inSite?'policy':'maintenance',scope,{extra,memo:(access?'同步更新本站防护设置。':'')+memo.join('。'),ackMessage:access?.switching?'请完成拦截前的业务确认。':'请确认站点防护范围和相关变更。'});
 }
 
 
@@ -4661,13 +4882,16 @@ function ipEventSteps(e){
 
 // 三个页签共用站点和地址预览。安全事件进入时锁定原始站点和地址。
 function eventIP(e){
- if(!e.ip||!siteOf(e.site))return '';
+ if(!e.ip)return '';
+ const address=`<span>来源 IP</span><div class="ipAddress"><strong class="mono">${esc(e.ip)}</strong>${mini('copySourceIP','copy','复制来源 IP',e.id)}</div>`;
+ const s=siteOf(e.site);
+ if(!s||ipProblem(s,e.ip))return `<div class="ipEvent">${address}</div>`;
  const {allow,ban}=ipDecision(e.site,e.ip);
  const action=allow?btn('viewAllow','已在白名单','','link',e.site)
   :ban?(ban.ip===e.ip?btn('reviewRelease','解除封禁','','link',ban.id):btn('openBans','查看网段封禁','','link',e.site))
   :btn('eventBan','封禁此 IP','shield-ban','link',e.id);
- return `<div class="ipEvent"><span>来源 IP</span><strong class="mono">${esc(e.ip)}</strong>
- <span class="grow"></span>${action}${allow?'':btn('eventAllow','加入白名单','','link',e.id)}</div>`;
+ return `<div class="ipEvent">${address}
+ <div class="ipCommands">${typeof state!=='undefined'?btn('sameSource','同 IP 事件','','link',e.id):''}${action}${allow?'':btn('eventAllow','加入白名单','','link',e.id)}</div></div>`;
 }
 const ipTabs=[['ban','封禁 IP 或网段'],['allow','白名单'],['auto','自动封禁']];
 function openBans(site,event='',tab='ban',message=''){
@@ -4939,6 +5163,19 @@ function tickIP(){
 const ipHandlers={
  openBans:id=>openBans(id),viewAllow:id=>openBans(id,'','allow'),
  ipTab:tab=>{if(tab!==ipForm.tab)openBans(ipForm.site,ipForm.event,tab)},
+ copySourceIP:async(id,button)=>{
+  const el=button.closest('.ipAddress').querySelector('strong');
+  try{
+   if(navigator.clipboard)await navigator.clipboard.writeText(el.textContent);
+   else{
+    const range=document.createRange(),selection=getSelection();
+    range.selectNodeContents(el);selection.removeAllRanges();selection.addRange(range);
+    if(!document.execCommand('copy'))throw Error('copy');
+    selection.removeAllRanges();
+   }
+   toast('已复制来源 IP');
+  }catch{toast('请选中 IP 地址手动复制')}
+ },
  eventBan:id=>openBans(eventOf(id).site,id),eventAllow:id=>openBans(eventOf(id).site,id,'allow'),
  ipExample:id=>{$('#ipNotice')?.remove();$('#blockIP').value=id==='network'?'203.0.113.0/24':'203.0.113.24';ipFeedback()},
  reviewBan:reviewAddress,reviewAllow:reviewAddress,backBan:()=>renderBans(),confirmBan:confirmAddress,confirmAllow:confirmAddress,
@@ -5862,15 +6099,16 @@ const handlers={
   if($('#ruleSearch').value){$('#ruleSearch').value='';$('#groupGrid').innerHTML=groupGrid()}
   attack(g.id);
  },clearRuleQuery:()=>{$('#ruleSearch').value='';$('#groupGrid').innerHTML=groupGrid();$('#ruleSearch').focus()},
- go,close:()=>sheet.close(),menu,help,distribution,stat:id=>statDetail(+id),
+ go,deleteSite,confirmDeleteSite,close:()=>sheet.close(),menu,help,distribution,stat:id=>statDetail(+id),
  toggleRail:()=>{document.body.classList.toggle(innerWidth<=980?'mobile':'mini');drawPlot()},
  newDemo:()=>reset(true),restore:()=>reset(),refresh:()=>{render();toast('已刷新本地样本 · '+stamp(now(),'t'))},
  metric:id=>{metric=+id;render()},slice:id=>browseEvents('block',reasons[id]),allEvents:()=>browseEvents(),
- clearFilters:()=>go('events'),next:()=>{filter.index++;$('#results').innerHTML=eventResults()},prev:()=>{filter.index--;$('#results').innerHTML=eventResults()},
+ resetSiteSearch:()=>{$('#findSite').value='';filterSites('');$('#findSite').focus()},
+ clearFilters:()=>{filter=freshFilter();render()},next:()=>{filter.index++;$('#results').innerHTML=eventResults()},prev:()=>{filter.index--;$('#results').innerHTML=eventResults()},
  event:eventDetail,case:caseDetail,newCase,makeCase:createCase,conclude,grant:grantForm,testGrant,grantDetail,revoke,
- site:siteDetail,copyConnect,manualNginx,refreshNginx:refreshNginxTargets,dockerAttach:demoProxy,checkProxy:demoProxy,applyProxy:id=>proxyDialog(siteOf(id),{state:canReload(siteOf(id))?'reload_requested':'prepared',scope:'仅当前域名'},true),migrateNginx,simulate:id=>simulate(id),observe,observeCheck,add,step2:()=>{wizard.entry=radio('entry')==='nginx'?val('adapter'):radio('entry');wizard.kind=radio('kind');wizardStep(2)},
+ site:siteDetail,copyConnect,manualNginx,refreshNginx:refreshNginxTargets,panelAttach:id=>proxyDialog(siteOf(id),{panel:true,peer:'172.20.0.1',detector:'127.0.0.1:9080',module:'Lua',state:'preview',count:1,reload:true,scope:'检测本站，保留转发目标'},true),dockerAttach:demoProxy,checkProxy:demoProxy,applyProxy:id=>proxyDialog(siteOf(id),{state:canReload(siteOf(id))?'reload_requested':'prepared',scope:'仅当前域名'},true),migrateNginx,simulate:id=>simulate(id),observe,observeCheck,add,step2:()=>{wizard.entry=radio('entry')==='nginx'?val('adapter'):radio('entry');wizard.kind=radio('kind');wizardStep(2)},
  back1:()=>{readSite();wizardStep(1)},back2:()=>wizardStep(2),checkSite,publishSite,policy:id=>go('policy',id),
- editRoute,saveRoute,policyCheck,discard:discardAccess,commit,rollback,version:versionDetail,
+ editRoute,saveRoute,policyCheck:()=>policyCheck(),reviewTogether:()=>{expandAccess(true);policyCheck(true)},discard:discardAccess,commit,rollback,version:versionDetail,
  diagnose:()=>{checkedAt=now();render();toast('模拟诊断完成')}
 };
 document.addEventListener('click',ev=>{
@@ -5899,6 +6137,7 @@ document.addEventListener('input',ev=>{
  if(ev.target.id==='withinGroup')updateGroupSearch();
  if(ev.target.id==='planFind'){planQuery=ev.target.value;$('#planList').innerHTML=planList()}
  if(ev.target.id==='ruleSearch')$('#groupGrid').innerHTML=groupGrid(ev.target.value);
+ if(ev.target.id==='findSite')filterSites(ev.target.value)
  if(ev.target.id==='search'){filter.query=ev.target.value;filter.index=0;$('#results').innerHTML=eventResults()}
 });
 document.addEventListener('change',ev=>{
@@ -5921,7 +6160,7 @@ document.addEventListener('change',ev=>{
  else if($('#quickSentence')&&sheet.contains(ev.target))quickSummary();
  if(id==='nginxTarget')chooseNginx()
  if(id==='siteNginxEnv'&&$('#proxy')){
-  if(wizardContainer?.id&&!value.startsWith('docker'))$('#proxy').value='127.0.0.1'
+  if((wizardContainer?.id||wizardContainer?.panel)&&!value.startsWith('docker'))$('#proxy').value='127.0.0.1'
   wizardContainer=null
   if(value.startsWith('docker')&&val('proxy')==='127.0.0.1')$('#proxy').value=''
   if(!value.startsWith('docker')&&!val('proxy'))$('#proxy').value='127.0.0.1'

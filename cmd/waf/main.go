@@ -10,6 +10,8 @@ import (
 	"qingdun/internal/bootstrap"
 	"qingdun/internal/connect"
 	"qingdun/internal/domain"
+	"qingdun/internal/storage/sqlite"
+	"qingdun/internal/update"
 	"runtime"
 	"strings"
 	"syscall"
@@ -31,17 +33,33 @@ func run() error {
 	if verb == "nginx-worker" {
 		return connect.NginxWorker(args, os.Stdout)
 	}
+	if verb == "panel-helper" {
+		return bootstrap.PanelHelper(args)
+	}
 	if verb == "docker-console" {
 		ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer cancel()
 		return bootstrap.DockerConsole(ctx)
 	}
+	if verb == "upgrade" {
+		return update.Run(args)
+	}
+	if verb == "update-schema" {
+		fmt.Println(sqlite.Schema())
+		return nil
+	}
 	if verb == "version" {
-		fmt.Println("轻盾 WAF v0.2-dev.1 · Coraza 3.8.1 · OWASP CRS 4.25.2 LTS")
+		fmt.Println("轻盾 WAF " + update.Version + " · Coraza 3.8.1 · OWASP CRS 4.25.2 LTS")
 		return nil
 	}
 	def, err := os.UserConfigDir()
 	arg := ""
+	if verb == "panel-confirm" {
+		if len(args) == 0 {
+			return fmt.Errorf("请提供已发布的宝塔站点域名")
+		}
+		arg, args = args[0], args[1:]
+	}
 	if verb == "check" || verb == "apply" || verb == "rollback" {
 		if len(args) == 0 {
 			return fmt.Errorf("请指定草稿文件或版本号")
@@ -108,8 +126,11 @@ func run() error {
 	if f.NArg() != 0 {
 		return fmt.Errorf("无法解析参数")
 	}
-	if verb == "docker-link" {
-		return bootstrap.RelayDocker(path)
+	if verb == "docker-link" || verb == "panel-link" {
+		return bootstrap.RelayDocker(path, verb)
+	}
+	if verb == "panel-confirm" {
+		return bootstrap.ConfirmPanel(path, arg)
 	}
 	if *allowLocal {
 		if verb != "console" {
@@ -139,7 +160,7 @@ func run() error {
 		return service(path, o)
 	}
 	if verb != "serve" && verb != "console" {
-		return fmt.Errorf("用法 waf [console|serve|status|doctor|export|check|apply|rollback|connect|version]")
+		return fmt.Errorf("用法 waf [console|serve|status|doctor|export|check|apply|rollback|connect|version|upgrade|panel-helper|panel-confirm]")
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()

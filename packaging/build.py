@@ -1,6 +1,8 @@
 """Build the self-contained test archives. Run from a host with Go 1.26 and Python 3."""
 import argparse
 import hashlib
+import json
+import re
 import os
 from pathlib import Path
 import shutil
@@ -11,7 +13,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-PLATFORMS = DIST / "platforms"
+VERSION = re.search(r'^const Version = "([^"]+)"', (ROOT / "internal/update/release.go").read_text(), re.M)[1]
+DOCKER_NAME = f"qingdun-waf-{VERSION}-docker"
 TARGETS = {"linux": "amd64", "windows": "amd64", "darwin": "arm64"}
 
 
@@ -82,9 +85,9 @@ def build(platform, arch, folder):
     shutil.copy2(ROOT / "docs/09-development.md", folder / "README.md")
     shutil.copy2(ROOT / "docs/10-docker.md", folder / "10-docker.md")
     for path in (ROOT / "packaging" / platform).iterdir():
-        if path.suffix in (".sh", ".service", ".ps1"):
+        if path.suffix in (".sh", ".service", ".timer", ".ps1"):
             shutil.copy2(path, folder)
-    name = "qingdun-waf-v0.2-dev.1-" + platform + "-" + arch
+    name = f"qingdun-waf-{VERSION}-{platform}-{arch}"
     if platform == "windows":
         archive = PLATFORMS / (name + ".zip")
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
@@ -107,7 +110,7 @@ def build(platform, arch, folder):
 
 def docker_bundle(staging):
     """Ship both Linux architectures and a scratch-only Dockerfile for offline use."""
-    name = "qingdun-waf-v0.2-dev.1-docker"
+    name = DOCKER_NAME
     folder = staging / name
     artifacts = folder / "artifacts"
     (artifacts / "data" / "qingdun").mkdir(mode=0o700, parents=True)
@@ -125,7 +128,7 @@ def docker_bundle(staging):
     (folder / "Dockerfile").write_text(
         "FROM scratch AS package\n" + stage + "FROM scratch\n" + runtime)
     (folder / ".dockerignore").write_text("**\n!artifacts/\n!artifacts/**\n")
-    compose = (ROOT / "compose.yaml").read_text()
+    compose = (ROOT / "compose.yaml").read_text().replace("qingdun-waf:0.2-dev.1", "qingdun-waf:" + VERSION[1:])
     compose = compose[:compose.index("    build:")] + "    build: .\n" + compose[compose.index("    pull_policy:"):]
     (folder / "compose.yaml").write_text(compose)
     plugin_files(folder)
@@ -147,7 +150,7 @@ def docker_bundle(staging):
 
 def portable(staging):
     """One offline download. Native Linux and Docker share the same Go binaries."""
-    src = staging / "qingdun-waf-v0.2-dev.1-docker"
+    src = staging / DOCKER_NAME
     archive = DIST / "qingdun-waf.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
         for item in sorted((src / "artifacts").rglob("*")):
@@ -173,10 +176,36 @@ def portable(staging):
     return archive
 
 
+def release_files(archive):
+    """Stage the trusted feed and launchers without modifying the published site."""
+    out = DIST / "website"
+    out.mkdir(exist_ok=True)
+    previous = json.loads((ROOT / "website/updates.json").read_text())
+    size = archive.stat().st_size
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    def schema(db):
+        return len(list((ROOT / "internal/storage/sqlite/migrations" / db).glob("*.sql")))
+    info = dict(version=VERSION, size=size, sha256=digest,
+                configSchema=schema("config"), eventSchema=schema("events"))
+    (out / "updates.json").write_text(json.dumps(info, indent=2) + "\n")
+    for name in ("docker.sh", "qingdun-docker.cmd"):
+        source = (ROOT / "website" / name).read_text(encoding="utf-8")
+        for old, new in ((previous["version"][1:], VERSION[1:]),
+                         (previous["sha256"], digest), (str(previous["size"]), str(size)),
+                         (f'{previous["size"]/1048576:.1f} MiB', f'{size/1048576:.1f} MiB')):
+            if old not in source:
+                raise ValueError(f"Out of sync with published manifest: {name} {old}")
+            source = source.replace(old, new)
+        (out / name).write_bytes((source.replace("\n", "\r\n") if name.endswith(".cmd") else source).encode())
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--docker", action="store_true", help="also package the offline Docker Compose deployment")
+    parser.add_argument("--output", type=Path, default=DIST, help="staging directory for local testing")
     args = parser.parse_args()
+    DIST = args.output.resolve()
+    PLATFORMS = DIST / "platforms"
     PLATFORMS.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         outputs = []
@@ -186,6 +215,7 @@ if __name__ == "__main__":
         if args.docker:
             outputs.append(docker_bundle(Path(tmp)))
             outputs.append(portable(Path(tmp)))
+            release_files(outputs[-1])
         with (DIST / "SHA256SUMS").open("w", encoding="utf-8") as sums:
             for file in outputs:
                 sums.write(hashlib.sha256(file.read_bytes()).hexdigest() + "  " + file.relative_to(DIST).as_posix() + "\n")

@@ -5,7 +5,7 @@
 | 代理 | 使用的扩展 | 已验证的环境 | 操作 |
 | --- | --- | --- | --- |
 | Nginx | [njs 访问阶段](https://nginx.org/en/docs/http/ngx_http_js_module.html#js_access)，njs 0.9.9 起 | 1.30.8 + njs 1.0.2 | 简单同机站点可自动接入 |
-| OpenResty | [Lua 子请求](https://openresty-reference.readthedocs.io/en/latest/Lua_Nginx_API/#ngxlocationcapture) | 1.31.9.1 | 简单同机站点可自动接入 |
+| OpenResty | Lua 子请求（HTTP/1.x）和本机检测连接（HTTP/2） | 1.31.9.1 | 简单同机站点可自动接入 |
 | Traefik | [本地中间件](https://github.com/traefik/plugindemo#local-mode) | 3.5.6 | 准备本地插件和路由，需重启 |
 | HAProxy | [Lua HTTP 客户端](https://github.com/haproxy/haproxy/blob/v3.2.0/doc/lua-api/index.rst) | 3.2.28 + Lua 5.4 | 自动写入并检查，需重载 |
 | Envoy | [HTTP Lua 过滤器](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/lua_filter.html#httpcall) | 1.35.13 | 自动写入并检查，需重新加载 |
@@ -78,7 +78,7 @@ docker compose cp waf:/data/shop-config ./shop-config
 只合并对应的配置片段，保留原有的身份验证、请求限制和业务上游。在测试环境校验配置并按原代理的方式重载。
 
 - **Nginx**　按 [njs 接入说明](11-nginx.md) 引入生成的文件。已生成的 `access.conf` 包含站点域名。
-- **OpenResty**　在目标 `server` 内引入 `server.conf`，在原业务 `location` 内引入 `access.conf`。内部检测路径 `/_qingdun_internal` 必须保持 `internal`。已有 `access_by_lua` 时需要人工合并。
+- **OpenResty**　在目标 `server` 内引入 `server.conf`，在原业务 `location` 内引入 `access.conf`。HTTP/1.x 使用内部子请求，检测路径 `/_qingdun_internal` 必须保持 `internal`。HTTP/2 通过 Lua 套接字向配置的检测地址发送请求副本，保留原请求方法、路径、来源、协议和正文。已有 `access_by_lua` 时需要人工合并。
 - **Traefik**　将 `plugins-local` 合入 Traefik 工作目录，合并 `static.yaml`，加载静态插件配置。将 `dynamic.yaml` 中的中间件加入动态配置，把对应名称挂到本站路由。例如文件提供者的 `qingdun-shop-example-com@file`。同名配置只加载一次。首次加载静态插件需要重启 Traefik。
 - **HAProxy**　将 `qingdun.lua` 放到 `/etc/haproxy/`，把 `global.cfg` 合入现有 `global`，把 `site.cfg` 加入本站 HTTP frontend 的后端选择指令前。合并前核对 [HTTP 客户端超时和重试](https://docs.haproxy.org/3.2/configuration.html#httpclient.retries) 对其他 Lua 客户端的影响。检查请求正文受 HAProxy 缓冲区限制，优先用于较小且有明确长度的 JSON。正文未完整缓冲时不能依赖其检测结果。
 - **Envoy**　把 `cluster.yaml` 加入 `static_resources.clusters`，把 `filter.yaml` 放在本站 HTTP 监听器的 `envoy.filters.http.router` 前。示例以单站点为范围，其他域名不执行该过滤器。多个站点共用相同检测地址时共用检测集群。核对代理自身的缓冲上限。

@@ -3,8 +3,25 @@ $ErrorActionPreference = "Stop"
 $dir = Join-Path $env:ProgramFiles "WAF"
 $data = Join-Path $env:ProgramData "WAF"
 $exe = Join-Path $dir "waf.exe"
-if ((Get-Service -Name QingdunWAF -ErrorAction SilentlyContinue) -or (Test-Path $dir) -or (Test-Path $data)) {
-    throw "Existing installation or data found. No changes made."
+function Install-QingdunUpdateTask {
+    $script = Join-Path $dir 'update.ps1'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'update.ps1') -Destination $script -Force
+    $program = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $action = New-ScheduledTaskAction -Execute $program -Argument ('-NoProfile -NonInteractive -File "{0}" -Scheduled' -f $script)
+    $trigger = New-ScheduledTaskTrigger -Daily -At '03:00'
+    Register-ScheduledTask -TaskName 'QingdunWAF-Update' -Action $action -Trigger $trigger -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
+    Write-Host 'Automatic updates are optional. Enable them in the console or run update.ps1 manually.'
+}
+$old = Get-Service -Name QingdunWAF -ErrorAction SilentlyContinue
+if ($old -and (Test-Path -LiteralPath $exe) -and (Test-Path -LiteralPath (Join-Path $data 'config.db'))) {
+    if ($old.Status -ne 'Running') {throw 'Start the existing QingdunWAF service before upgrading.'}
+    & (Join-Path $PSScriptRoot 'waf.exe') upgrade --from-installer
+    if ($LASTEXITCODE -ne 0) {throw 'Qingdun upgrade failed.'}
+    Install-QingdunUpdateTask
+    return
+}
+if ($old -or (Test-Path $dir) -or (Test-Path $data)) {
+    throw "Incomplete installation or existing data found. No changes made."
 }
 if (-not [Environment]::Is64BitOperatingSystem) {throw "Requires 64-bit Windows"}
 New-Item -ItemType Directory -Path $dir | Out-Null
@@ -20,6 +37,7 @@ $service = Invoke-CimMethod -ClassName Win32_Service -MethodName Create -Argumen
 }
 if ($service.ReturnValue -ne 0) {throw "Service registration failed, code $($service.ReturnValue)."}
 Start-Service -Name QingdunWAF
+Install-QingdunUpdateTask
 $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Qingdun WAF.lnk'
 $shell = New-Object -ComObject WScript.Shell
 $link = $shell.CreateShortcut($shortcut)

@@ -21,7 +21,7 @@ func TestLocalAdmin(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	rec := telemetry.New(db.Events)
+	rec := telemetry.New(db)
 	defer rec.Close()
 	srv := release.New(db, gateway.New(gateway.NewLimits(db, nil), rec), domain.Options{Admin: 9090, HTTPS: 443, Proxy: 9080})
 	defer srv.Bindings.Close()
@@ -59,8 +59,32 @@ func TestLocalAdmin(t *testing.T) {
 		t.Fatal("unsafe cookie")
 	}
 	call("POST", "session", body, "", nil, "", origin, 401)
-	call("GET", "status", "", "", cookie, "", origin, 200)
-	call("GET", "audit", "", "", cookie, "", origin, 200)
+	call("GET", "events", "", "", nil, "", origin, 401)
+	call("GET", "traffic?siteId=unknown", "", "", nil, "", origin, 401)
+	call("GET", "traffic?siteId=unknown", "", "", cookie, "", origin, 404)
+	rec.Record(domain.Event{
+		ID: "source-test", Site: "s1", Time: time.Now().UnixMilli(), Rev: 1, Method: "GET",
+		SourceIP: "2001:db8::77", Stage: "rate", Coverage: "not_run",
+		Rate: "block", RateResult: "limited", Action: "limit", Mode: "observe",
+		Advice: "none", Reason: "rate", Hard: "not_run", Local: 429, Sent: 429, Outcome: "local",
+	})
+	for deadline := time.Now().Add(3 * time.Second); ; {
+		events, err := rec.Events("s1", "source-test")
+		if err != nil || time.Now().After(deadline) {
+			t.Fatalf("event write failed: %v", err)
+		}
+		if len(events) == 1 {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	for _, path := range []string{"status", "events", "events/source-test", "diagnostics", "audit", "stats"} {
+		response := call("GET", path, "", "", cookie, "", origin, 200)
+		visible := path == "status" || strings.HasPrefix(path, "events")
+		if strings.Contains(response.Body.String(), "2001:db8::77") != visible || response.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("unexpected address visibility or caching for %s", path)
+		}
+	}
 	call("POST", "match", "{}", "", cookie, "", origin, 401)
 	req := `{"Rules":[{"source":"query","pathOp":"all","key":"q","op":"keywords","words":"all","value":"蓝,蓝色"}],"Fields":{"query:q":"蓝色"},"Method":"GET","Path":"/"}`
 	match := call("POST", "match", req, a.csrf, cookie, "", origin, 200)

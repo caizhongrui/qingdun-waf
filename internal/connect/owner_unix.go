@@ -3,7 +3,9 @@
 package connect
 
 import (
+	"errors"
 	"os"
+	"path/filepath"
 	"syscall"
 )
 
@@ -20,4 +22,18 @@ func keepOwner(f *os.File, orig os.FileInfo) error {
 		return nil
 	}
 	return f.Chown(int(want.Uid), int(want.Gid))
+}
+
+// The Docker helper can run with administrative privileges. Do not execute
+// a panel binary or load a main configuration replaceable by another user.
+func trustedPanelPaths() error {
+	for _, path := range []string{panelBinary, panelConfig, panelSites} {
+		for p := path; p != "/"; p = filepath.Dir(p) {
+			info, e := os.Lstat(p)
+			if e != nil || info.Mode()&os.ModeSymlink != 0 || info.Mode().Perm()&0022 != 0 || info.Sys().(*syscall.Stat_t).Uid != 0 {
+				return errors.New("宝塔程序或配置目录权限不安全，请检查所有者和写入权限。")
+			}
+		}
+	}
+	return nil
 }

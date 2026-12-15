@@ -40,7 +40,7 @@ func TestLoopbackLatency(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	rec := telemetry.New(db.Events)
+	rec := telemetry.New(db)
 	defer rec.Close()
 	opts := domain.Options{Bind: "127.0.0.1", HTTPS: free(t), Proxy: free(t), Admin: free(t)}
 	s := New(db, gateway.New(gateway.NewLimits(db, nil), rec), opts)

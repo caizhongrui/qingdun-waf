@@ -16,6 +16,7 @@ import (
 // The UI can only confirm a locally computed plan for an already published
 // site. File locations, detector address and process arguments are host-owned.
 type proxyRequest struct {
+	Panel      bool   `json:"panel,omitempty"`
 	Container  string `json:"container"`
 	Site       string `json:"site"`
 	Revision   int64  `json:"revision"`
@@ -23,6 +24,8 @@ type proxyRequest struct {
 	InstallNJS bool   `json:"installNjs"`
 }
 type proxyPreview struct {
+	panel                 bool
+	peer                  string
 	container, site       string
 	revision              int64
 	install               bool
@@ -30,6 +33,10 @@ type proxyPreview struct {
 	until                 time.Time
 }
 type proxyResult struct {
+	Panel      bool              `json:"panel,omitempty"`
+	Peer       string            `json:"peer,omitempty"`
+	Detector   string            `json:"detector,omitempty"`
+	Module     string            `json:"module,omitempty"`
 	Container  string            `json:"container,omitempty"`
 	Temporary  bool              `json:"temporary,omitempty"`
 	State      string            `json:"state"`
@@ -89,6 +96,9 @@ func (a *Admin) configureProxy(session string, req proxyRequest) (proxyResult, e
 	}
 	if !site.Plugin() {
 		return result, errors.New("请先发布使用已有反向代理的站点")
+	}
+	if req.Panel {
+		return a.configurePanel(session, req, site)
 	}
 	if req.Container != "" {
 		return a.configureContainer(session, req, site)

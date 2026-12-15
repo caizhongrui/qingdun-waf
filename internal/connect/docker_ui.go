@@ -26,6 +26,8 @@ import (
 // These are the only operations understood by the host connector. All target
 // paths, binaries and detector endpoints are determined outside the browser.
 type DockerRequest struct {
+	Panel     bool
+	Challenge string
 	Container string
 	Join      string
 	Site      string
@@ -44,6 +46,8 @@ type DockerChoice struct {
 	Offer      string `json:"offer,omitempty"`
 }
 type DockerResult struct {
+	Panel                     bool
+	Detector, Module          string
 	Choices                   []DockerChoice
 	Target                    DockerChoice
 	Nginx, NJS, Scope, Digest string
@@ -261,6 +265,12 @@ func (h DockerHost) choices(ctx context.Context, bin string, selected string) ([
 
 func (h DockerHost) Run(ctx context.Context, q DockerRequest) (DockerResult, error) {
 	var result DockerResult
+	if q.Panel {
+		return h.runPanel(ctx, q)
+	}
+	if q.Challenge != "" {
+		return result, errors.New("无效的接入请求")
+	}
 	if q.Join != "" {
 		if !containerID.MatchString(q.Join) || !containerID.MatchString(q.Container) || !containerID.MatchString(h.WAF) || q.Site != "" || q.Install || q.Expected != "" || q.Proxy != "" {
 			return result, errors.New("网络授权已失效，请重新查找容器。")

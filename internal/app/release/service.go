@@ -5,6 +5,7 @@ import (
 	"qingdun/internal/domain"
 	"qingdun/internal/gateway"
 	"qingdun/internal/storage/sqlite"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -75,6 +76,58 @@ var Conflict = errors.New("当前配置已变化，请刷新页面后重新检�
 func (s *Service) Apply(c sqlite.Change, key string) (Result, error) {
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
+	return s.applyLocked(c, key)
+}
+
+// SetNginxPeerLocked changes just the existing site's proxy using the usual
+// version checks, validation, audit history and binding swap. Caller holds Mu.
+func (s *Service) SetNginxPeerLocked(id, peer string) error {
+	doc := s.Doc
+	doc.Sites = append([]domain.Site(nil), s.Doc.Sites...)
+	for i, site := range doc.Sites {
+		if site.ID != id || site.Entry != "nginx" {
+			continue
+		}
+		if peer == site.Proxy {
+			return nil
+		}
+		doc.Sites[i].Proxy = peer
+		epoch, err := s.DB.Epoch()
+		if err != nil {
+			return err
+		}
+		c := sqlite.Change{Document: doc, Base: s.Gate.Rev(), Epoch: epoch, Label: "宝塔 Nginx · " + site.Host, Reason: "更新本站可信代理 IP"}
+		c.Check = c.Digest()
+		result, err := s.applyLocked(c, domain.ID())
+		if err == nil && result.State != "confirmed" {
+			return errors.New("可信代理已提交，等待确认。请刷新后重新检查。")
+		}
+		return err
+	}
+	return Conflict
+}
+
+// Derive a single-site deletion from the locked published document, never
+// from browser drafts. Checks must not mutate the running slices.
+func withoutSite(doc domain.Document, id string) (domain.Document, error) {
+	sites := slices.DeleteFunc(slices.Clone(doc.Sites), func(s domain.Site) bool { return s.ID == id })
+	if len(sites) == len(doc.Sites) {
+		return domain.Document{}, errors.New("站点不存在，请刷新站点列表")
+	}
+	plans := make([]domain.Plan, 0, len(doc.Plans))
+	match := func(v string) bool { return v == id }
+	for _, p := range doc.Plans {
+		if p.Local == id {
+			continue
+		}
+		p.Bind = slices.DeleteFunc(slices.Clone(p.Bind), match)
+		p.Paused = slices.DeleteFunc(slices.Clone(p.Paused), match)
+		plans = append(plans, p)
+	}
+	return domain.Document{Sites: sites, Plans: plans}, nil
+}
+
+func (s *Service) applyLocked(c sqlite.Change, key string) (Result, error) {
 	digest := c.Digest()
 	c.PayloadHash = digest
 	if key != "" {
@@ -102,6 +155,15 @@ func (s *Service) Apply(c sqlite.Change, key string) (Result, error) {
 	}
 	if base != c.Base || base != stable || base != s.Gate.Rev() || c.Epoch != epoch {
 		return Result{}, Conflict
+	}
+	if c.RemoveSite != "" {
+		if c.Source != 0 || c.Proposal != (domain.Proposal{}) || c.Document.Sites != nil || c.Document.Plans != nil {
+			return Result{}, errors.New("删除站点需要单独发布")
+		}
+		c.Document, err = withoutSite(s.Doc, c.RemoveSite)
+		if err != nil {
+			return Result{}, err
+		}
 	}
 	if c.Proposal.Kind != "" || c.Proposal.Revoke != "" {
 		if domain.Hash(c.Document) != domain.Hash(s.Doc) {
@@ -146,7 +208,16 @@ func (s *Service) Apply(c sqlite.Change, key string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	x, err := gateway.Build(c.Document, s.Options, s.DB, s.pausedUnchangedTarget)
+	// Grants cease to be members of the new revision when their site
+	// disappears. Membership cannot be regained by restoring an older version.
+	c.Grants = slices.DeleteFunc(c.Grants, func(g domain.Grant) bool {
+		return !slices.ContainsFunc(c.Document.Sites, func(st domain.Site) bool { return st.ID == g.Site })
+	})
+	x, err := gateway.Build(c.Document, s.Options, s.DB, func(st domain.Site) bool {
+		// A deletion cannot change any remaining upstream. An unrelated
+		// backend outage should not prevent removing a site.
+		return c.RemoveSite != "" || s.pausedUnchangedTarget(st)
+	})
 	if err != nil {
 		return Result{}, err
 	}

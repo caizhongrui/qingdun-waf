@@ -81,6 +81,9 @@ func (a *Admin) command(raw string) (string, error) {
 		return "", errors.New("命令格式错误")
 	}
 	s := a.Service
+	if v.Verb == "panel-preview" || v.Verb == "panel-apply" {
+		return a.panelCommand(v)
+	}
 	if v.Verb == "enroll" {
 		s.Mu.Lock()
 		n := 1

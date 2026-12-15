@@ -27,6 +27,39 @@ func TestCCWindow(t *testing.T) {
 	}
 }
 
+func TestRateBurstAndRefill(t *testing.T) {
+	for _, mode := range []string{"observe", "block"} {
+		t.Run(mode, func(t *testing.T) {
+			l := NewLimits(nil, nil)
+			defer l.Close()
+			s := &Site{Site: domain.Site{ID: "s1", Mode: "observe", Rate: mode, Speed: 1, Burst: 60}}
+			ip := netip.MustParseAddr("192.0.2.7")
+			check := func(at int64, route string, over bool) {
+				t.Helper()
+				d := domain.Event{Time: at, Route: route}
+				want, result := 0, "within"
+				if over {
+					result = "would_limit"
+					if mode == "block" {
+						want, result = 429, "limited"
+					}
+				}
+				if got := l.Check(s, ip, "/", "", &d); got != want || d.RateResult != result {
+					t.Fatalf("%dms %s: got %d %s, want %d %s", at, route, got, d.RateResult, want, result)
+				}
+			}
+			for i := 0; i < s.Burst; i++ {
+				check(1000, "default", false)
+			}
+			check(1000, "default", true)
+			check(1000, "other", false)
+			check(1999, "default", true)
+			check(2000, "default", false)
+			check(2000, "default", true)
+		})
+	}
+}
+
 func TestIndependentModes(t *testing.T) {
 	ip := netip.MustParseAddr("192.0.2.7")
 	for _, rate := range []string{"off", "observe", "block"} {

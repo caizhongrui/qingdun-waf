@@ -2,7 +2,7 @@
 
 [项目主页](https://github.com/caizhongrui/qingdun-waf) · [版本记录](https://github.com/caizhongrui/qingdun-waf/releases) · [Apache-2.0](../../LICENSE) · [第三方许可](../../NOTICE)
 
-当前为 v0.2-dev.1 预发布版，建议先在隔离环境试用。
+当前为预发布版，建议先在隔离环境试用。
 
 **只需要这个目录。** 检测引擎、规则库和五种代理的接入文件都已经内置。轻盾无需安装系统服务。请完整解压，保留 `artifacts` 目录。
 
@@ -12,6 +12,8 @@
 | Linux x64 / ARM64 | 终端执行 `./waf console` |
 | Apple 芯片 Mac | 双击「打开轻盾.command」 |
 | Docker | 打开「启动 Docker 轻盾」，Windows 选 `.cmd`，Mac 选 `.command`，Linux 选 `.sh`。接入时保留窗口 |
+
+**宝塔 Nginx**　在同一台服务器选择「已有反向代理 → Nginx → 宝塔 Nginx」，可信代理 IP 会自动识别。远程 HTTP 可保存站点，按页面提示在宝塔终端确认接入。本机或 HTTPS 可直接在页面确认。手动解压版接入时保留启动窗口。标准 Linux 服务和官网 Docker 一键部署可在安装时选择启用常驻助手，参见[宝塔接入说明](../../docs/11-nginx.md#宝塔-nginx-自动接入)。
 
 主机版保留终端窗口。打开终端显示的控制台地址（默认 `http://127.0.0.1:9090/`），输入一次性登录码。首次启动默认允许所有网络可达的设备访问登录页，请在可信网络中操作，按需在系统管理设置访问白名单。数据保存在系统用户配置目录或 Docker 命名卷中。升级前先停止旧服务并备份原数据和密钥。
 

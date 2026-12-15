@@ -5,8 +5,8 @@ let accountState={passwordSet:false,canReset:false}
 const endpoint='/api/v1/'
 // getRandomValues also works when a remote console is reached over HTTP.
 const commandID=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
-async function request(path,data,method=data?'POST':'GET',headers={}){
- const response=await fetch(endpoint+path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,
+async function request(path,data,method=data?'POST':'GET',headers={},signal){
+ const response=await fetch(endpoint+path,{method,signal,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,
   ...(data?{'Idempotency-Key':commandID()}:{}),...headers},body:data?JSON.stringify(data):undefined})
  if(response.status===401){location.reload();throw Error('登录已过期')}
  const json=await response.json()
@@ -15,8 +15,8 @@ async function request(path,data,method=data?'POST':'GET',headers={}){
  return json
 }
 function warn(message){
- const target=$('#sheet[open] .formError')||$('#main .formError')
- if(target)fail(message)
+ const target=sheet.open?$('#sheet .formError'):$('#main .formError')
+ if(target&&!target.closest('[hidden]'))fail(message)
  else panel('操作未完成',note(esc(message),'warn'),btn('close','知道了'))
 }
 async function task(f){
@@ -24,7 +24,7 @@ async function task(f){
  working=true
  const buttons=$$('#sheet button:not(:disabled)')
  buttons.forEach(b=>b.disabled=true)
- const submit=$('#sheet .sheetFoot .primary')
+ const submit=$('#sheet .sheetFoot :is(.primary,.danger)')
  const text=submit?.innerHTML
  if(submit)submit.textContent='正在处理…'
  try{await f()}catch(e){if(e.field&&document.getElementById(e.field))fail(e.message,e.field);else warn(e.message)}finally{
@@ -36,6 +36,11 @@ async function task(f){
 function realCount(id,j,offset=0){
  const end=Date.now()-offset*hours[range]*hour,from=end-hours[range]*hour
  return state.stats.reduce((n,t)=>n+(t.Site===id&&t.Time>=from&&t.Time<end?t.Counts[j]:0),0)
+}
+observedLimits=()=>{
+ const end=Date.now(),from=end-hours[range]*hour
+ const ids=new Set(selected().map(s=>s.id))
+ return state.stats.reduce((n,t)=>n+(ids.has(t.Site)&&t.Time>=from&&t.Time<end?(t.WouldLimit||0):0),0)
 }
 function realGrowth(j){
  const n=selected().reduce((v,s)=>v+realCount(s.id,j,1),0)
@@ -53,7 +58,6 @@ function distributionData(){
 }
 const manual={open:'待复核',needs_sample:'待补充材料',false_positive:'确认误报',upheld:'保留原判'}
 engineLinkLabel='详情'
-eventSearchHint='来源标识、编号或路径'
 versionNumbers=()=>[state.targetRev,rev,state.stableRev]
 const labels={nginx_allow:'检测通过，交给原代理处理',app_paused:'Docker 应用已暂停访问',host:'访问域名格式有误',method:'不支持的请求方法',cancel:'请求已取消',crs:'内置规则',custom:'自定义规则',ip_ban:'IP 封禁',rate:'访问限流',cc:'高频访问防护（CC）',rule_block:'触发拦截规则',input:'请求内容不符合要求',origin:'后端返回响应',ingress:'代理信息校验失败',path:'请求路径格式有误',query:'查询参数格式有误',unknown_site:'站点或接入方式不匹配',capacity:'处理能力已达上限',inspection:'检测异常',bad_gateway:'连接后端失败',timeout:'后端响应超时'}
 const siteFor=(id,version)=>versions.find(v=>v.n===version)?.list.find(s=>s.id===id)||siteOf(id)
@@ -62,13 +66,26 @@ function caseEvent(c){
  const e=eventOf(c['event'])
  return {...e,rule:c.rule,field:c.field,registered:!!c.field}
 }
+function eventAction(d){
+ if(d.reason==='app_paused')return 'paused'
+ if(d.reason==='ip_ban')return 'ipBlock'
+ if(d.action!=='forward')return ({limit:'rate',block:'block',cancel:'cancel',error:'failed'})[d.action]||'reject'
+ if(d.advice==='deny')return 'would'
+ if(d.origin>=400)return 'origin'
+ // A plugin allow decision uses a local 204, not an upstream response.
+ if(d.reason!=='nginx_allow'&&d.local)return 'error'
+ if(d.rateResult==='would_limit')return 'rateObserve'
+ return d.reason==='nginx_allow'?'checked':'pass'
+}
 function eventRow(d){
  const target=d.findings?.find(f=>f.rule),rule=target?.rule||''
- const action=d.reason==='app_paused'?'paused':d.reason==='ip_ban'?'ipBlock':d.action==='limit'?'rate':d.action==='block'?'block':d.action==='cancel'?'cancel':d.action==='error'?'failed':d.action!=='forward'?'reject':d.advice==='deny'?'would':d.reason==='nginx_allow'?'checked':d.origin>=400?'origin':d.local?'error':'pass'
+ const action=eventAction(d)
  const kind=groupFor(rule)?.name||(rule?'自定义规则':labels[d.findings?.[0]?.code]||labels[d.reason]||'其他')
- return {...d,raw:d,field:target?.field||'',registered:!!target?.field,ip:d.client?'标识 '+d.client:'',action,rule,kind,host:siteFor(d.site,d.rev)?.host||'未匹配',
+ return {...d,raw:d,field:target?.field||'',registered:!!target?.field,ip:canonicalIP(d.sourceIp||''),action,rule,kind,host:siteFor(d.site,d.rev)?.host||'未匹配',
   path:pathFor(d.site,d.rev,d.route),code:d.reason==='nginx_allow'?'—':d.sent||'—',version:d.rev}
 }
+actions.rateAll=['全部限流记录','']
+actions.rateObserve=['限流超额仅记录','amber']
 actions.checked=['检测通过','green']
 actions.paused=['应用已暂停','amber']
 actions.reject=['WAF 拒绝','red']
@@ -82,13 +99,14 @@ function refill(s,resetDrafts=false){
  state=s
  dockerAccess=s.dockerAccess||Object.create(null)
  rev=s.runningRev;epoch=s.authEpoch;os=s.os==='windows'?'Windows':'Linux'
+ for(const st of sites)if(!s.document.sites.some(next=>next.id===st.id))forgetSite(st.id)
  const dirty=resetDrafts?[]:plans.filter(p=>isDirty(p))
  sites=copy(s.document.sites)
  publishedPlans=copy(s.document.plans)
  plans=copy([...dirty,...publishedPlans.filter(p=>!dirty.some(d=>d.id===p.id))])
  if(!getPlan())planId=plans[0]?.id||''
  const maxId=(list,min)=>Math.max(min,...list.map(p=>parseInt(p.id.slice(1),10)||0))
- seq=maxId(sites,0);planSeq=maxId(plans,0);ruleSeq=maxId(plans.flatMap(p=>p.rules),100)
+ planSeq=maxId(plans,0);ruleSeq=maxId(plans.flatMap(p=>p.rules),100)
  versions=s.history.map(v=>({...v,list:v.doc.sites,policies:v.doc.plans,ids:v.ids||[],components:copy(updateNode().pair)}))
  for(const st of [...sites,...versions.flatMap(v=>v.list)]){
   st.stats=[0,1,2,3].map(j=>realCount(st.id,j))
@@ -127,6 +145,7 @@ handlers.commit=()=>task(async()=>{
  if(!memo)return fail('请填写变更原因。','reason')
  const ack=$('#ack')
  if(ack&&!ack.checked)return fail(opts.ackMessage||'请完成拦截前的业务确认。','ack')
+ if($('#ackRules')&&!$('#ackRules').checked)return fail('请确认内置规则调整范围。','ackRules')
  if(pending.opts.grant){
   const payload=change(label,memo)
   payload.proposal=pending.opts.grant
@@ -137,6 +156,7 @@ handlers.commit=()=>task(async()=>{
  // The prototype's closure assembles a candidate. A failed server check never
  // becomes the running revision. Restore the prior document before reporting it.
  const before=copy({sites,plans,publishedPlans,planId,planSeq,ruleSeq})
+ const beforeGrants=copy(grants),beforeEpoch=epoch,beforeExpanded=expandedSite
  const edits=[siteDrafts,builtinEdits,siteEdits].map(m=>new Map(m))
  try{
   apply(memo)
@@ -146,6 +166,7 @@ handlers.commit=()=>task(async()=>{
   pending=null
  }catch(e){
   ;({sites,plans,publishedPlans,planId,planSeq,ruleSeq}=before)
+  grants=beforeGrants;epoch=beforeEpoch;expandedSite=beforeExpanded
   ;[siteDrafts,builtinEdits,siteEdits].forEach((m,i)=>{m.clear();edits[i].forEach((v,k)=>m.set(k,v))})
   pending=null
   sheet.close();render()
@@ -167,7 +188,13 @@ wizardStep=k=>{
    field('证书私钥',input('serverKey','','type="file" accept=".key,.pem"'),'选择与上面证书配套的 PEM 私钥文件，仅保存在服务器受限目录。')+input('cert',wizard.cert||'','type="hidden"')
  }
 }
-handlers.add=()=>{wizardNginxEnv=state.dockerLinked?'docker':'';wizardContainer=null;wizard=baseSite('s'+(seq+1),'','普通网站','nginx','');wizard.docker=dockerAvailable();wizardStep(1)}
+// A newly added site must never inherit deleted sites' event or review IDs.
+handlers.add=()=>{wizardNginxEnv='';wizardContainer=null;wizard=baseSite(rev?'s'+commandID():'s1','','普通网站','nginx','');wizard.docker=dockerAvailable();wizardStep(1)}
+handlers.confirmDeleteSite=id=>task(async()=>{
+ const s=deletionTarget(id);if(!s)return
+ const label='删除站点 '+s.host
+ await publish({removeSite:id,baseRev:rev,authEpoch:epoch,label,reason:'从轻盾移除本站防护'},'sites','',null,'已删除站点 '+s.host)
+})
 async function uploadPair(host,certInput,keyInput){
  const crt=document.getElementById(certInput).files[0],key=document.getElementById(keyInput).files[0]
  try{
@@ -224,8 +251,8 @@ handlers.publishSite=()=>task(async()=>{
   const env=$('#nginxEnv')?.value,container=env?.startsWith('docker')
   if(container&&wizard.proxy.startsWith('127.')){wizardNginxEnv=env;wizardStep(2);return fail('请填写轻盾看到的 Nginx 容器来源 IP。','proxy')}
   const ct=container?val('nginxContainer'):'',ip=container?val('detectorIP'):''
-  await publish(checkedSite.payload,'policy',site,checkedSite.check,pluginSite(wizard)?'站点已保存，待接入代理':'')
-  if(wizard.entry==='nginx'&&wizardContainer?.id){await checkProxy(site,wizardContainer.id)}else if(container){
+  await publish(checkedSite.payload,'policy',site,checkedSite.check,pluginSite(wizard)?'站点已保存，待接入代理':'站点已发布，点「验证流量」检查是否收到请求')
+  if(wizard.entry==='nginx'&&wizardContainer?.panel){await checkProxy(site,'',true)}else if(wizard.entry==='nginx'&&wizardContainer?.id){await checkProxy(site,wizardContainer.id)}else if(container){
    panel('站点已发布，接入 Nginx 容器',note('在 Docker 宿主机运行下方命令，随后访问站点核对检测记录。')+'<section class="pluginGuide">'+connectCommand(siteOf(site),true)+'</section>',btn('close','完成','check','bt primary'),true)
    $('#nginxEnv').value=env
    $('#nginxContainer').value=ct
@@ -268,18 +295,37 @@ handlers.probeDocker=id=>task(()=>{
  if(c.proxy!==siteOf(id).proxy)return fail('请先在站点设置中将代理 IP 更新为 '+c.proxy+'。','nginxTarget')
  return checkProxy(id,c.id)
 })
-async function checkProxy(id,container=''){
+handlers.panelAttach=id=>task(()=>checkProxy(id,'',true))
+function panelConfirmation(s,info){
+ const docker=state.options.Docker
+ const cli=docker?'docker exec -it qingdun-docker-waf-1 waf':'sudo waf'
+ if(!/^[a-z0-9.-]+$/.test(s.host))throw Error('请检查站点域名。')
+ const command=cli+' panel-confirm '+s.host
+ panel('在宝塔终端确认接入',note('站点已保存，尚未修改 Nginx。当前通过 HTTP 远程访问，请在服务器上核对接入范围。')+
+  props([['访问域名',esc(s.host)],['可信代理 IP',esc(info.proxy)+'（已识别）']],'lined')+
+  '<section class="pluginGuide"><div class="between"><b>在宝塔服务器上运行</b>'+btn('copyConnect','复制命令','copy','bt sm')+'</div><pre id="connectCommand">'+esc(command)+'</pre>'+
+  '<p>先查看预览，确认域名和转发路径后输入 <b>y</b> 并回车。完成后访问网站，再刷新轻盾查看检测记录。</p></section>'+
+  '<p class="sub small">也可以通过 HTTPS 登录轻盾，在「配置站点 → Nginx 插件配置」中点击「检测并接入」。</p>',
+  btn('close','知道了','check','bt primary'),true)
+}
+async function checkProxy(id,container='',baota=false){
  const s=siteOf(id)
  proxyPreview=null
  try{
-  const r=await request('proxy-connect',{site:id,revision:rev,container})
-  if(r.state==='preview')proxyPreview={site:id,revision:rev,container,confirm:r.token,installNjs:!!r.installNjs}
+  if(baota){
+   const info=await request('nginx-panel',{})
+   if(!info.available)throw Error('未找到宝塔 Nginx。请确认助手和宝塔安装在同一台服务器上。')
+   if(info.localConfirm)return panelConfirmation(s,info)
+  }
+  const req={site:id,revision:rev,container,...(baota?{panel:true}:{})}
+  const r=await request('proxy-connect',req)
+  if(r.state==='preview')proxyPreview={...req,confirm:r.token,installNjs:!!r.installNjs}
   proxyDialog(s,r)
  }catch(e){
   panel('尚未接入代理',note('轻盾已保存本站策略，代理配置未改动。','warn')+
    props([['访问域名',esc(s.host)],['反向代理',adapters[s.entry]]],'lined')+note(esc(e.message))+
-   '<details class="pluginGuide"><summary>在代理主机上自动接入</summary>'+connectCommand(s)+'</details>',
-   btn('close','稍后处理')+btn(container?'dockerAttach':'checkProxy','重新检查','refresh-cw','bt primary',id),true)
+   (baota?'':'<details class="pluginGuide"><summary>在代理主机上自动接入</summary>'+connectCommand(s)+'</details>'),
+   btn('close','稍后处理')+btn(baota?'panelAttach':container?'dockerAttach':'checkProxy','重新检查','refresh-cw','bt primary',id),true)
  }
 }
 handlers.checkProxy=id=>task(()=>{
@@ -289,16 +335,18 @@ handlers.checkProxy=id=>task(()=>{
 handlers.applyProxy=id=>task(async()=>{
  const plan=proxyPreview
  proxyPreview=null
- if(!plan||plan.site!==id||plan.revision!==rev)return plan?.container?showContainerPicker(id):checkProxy(id)
+ if(!plan||plan.site!==id||plan.revision!==rev)return plan?.container?showContainerPicker(id):checkProxy(id,'',!!plan?.panel)
  try{
   if(plan.installNjs)$('#sheet .sheetFoot .primary').textContent='正在校验并安装 njs…'
   const r=await request('proxy-connect',plan)
+  if(plan.panel){await refreshData();render()}
   proxyDialog(siteOf(id),r)
  }catch(e){
+  if(plan.panel)try{await refreshData();render()}catch{}
   panel('自动接入未确认',note(esc(e.message),'warn')+
    (e.backups?'<div class="pluginGuide"><pre>'+esc(Object.values(e.backups).join('\n'))+'</pre></div>':'')+
    note('本站策略仍保留。请核对代理运行状态，重新检查后再接入。'),
-   btn('close','关闭')+btn(plan.container?'dockerAttach':'checkProxy','重新检查','refresh-cw','bt primary',id),true)
+   btn('close','关闭')+btn(plan.panel?'panelAttach':plan.container?'dockerAttach':'checkProxy','重新检查','refresh-cw','bt primary',id),true)
  }
 })
 handlers.checkOrigin=id=>task(async()=>{
@@ -308,7 +356,12 @@ handlers.checkOrigin=id=>task(async()=>{
  const payload=change('更新接入与转发','修改 '+s.host+' 的接入与转发',sites.map(v=>v.id===id?w:v))
  if(await checkSiteFields(payload,w))checkOrigin(id)
 })
-handlers.refresh=handlers.diagnose=()=>task(async()=>{await refreshData();render();toast('数据已刷新')})
+handlers.refresh=handlers.diagnose=()=>task(async()=>{
+ const query=$('#findSite')?.value
+ await refreshData();render()
+ if(query&&$('#findSite')){$('#findSite').value=query;filterSites(query)}
+ toast('数据已刷新')
+})
 const renderOriginal=render
 const priorNav=nav
 nav=()=>{
@@ -320,18 +373,21 @@ nav=()=>{
 render=()=>{
  renderOriginal()
  $$('[data-do=restore],[data-do=simulate],[data-do=observe]').forEach(b=>b.remove())
- $$('[data-do=hubOpen]').forEach(b=>{
-  if(b.dataset.id!=='cc'&&b.classList.contains('stationRow')){
-   const t=b.querySelector('.tag')
-   if(t&&b.dataset.id==='cert'){
-    if(siteOf(siteId)?.entry!=='direct')b.title='证书由现有代理管理。'
-    const expiry=state.expiry[siteId]
-    t.textContent=expiry?(expiry<=Date.now()?'已过期':Math.ceil((expiry-Date.now())/86400000)+' 天到期'):'代理管理'
-    if(expiry&&expiry-Date.now()<=30*86400000)t.classList.add('amber')
-   }else if(t)t.textContent='暂未开放'
+ const cert=$('.stationRow[data-do=hubOpen][data-id=cert]')
+ if(cert){
+  const t=cert.querySelector('.tag'),expiry=state.expiry[siteId]
+  if(siteOf(siteId)?.entry!=='direct')cert.title='证书由现有代理管理。'
+  t.textContent=expiry?(expiry<=Date.now()?'已过期':Math.ceil((expiry-Date.now())/86400000)+' 天到期'):'代理管理'
+  if(expiry&&expiry-Date.now()<=30*86400000)t.classList.add('amber')
+ }
+ if($('.charts')){
+  const list=selected()
+  if(list.length&&total(0)===0&&!list.some(s=>state.inspected[s.id])){
+   const next=list.length===1?btn('verifyTraffic','验证流量','activity','bt sm',list[0].id):btn('go','查看站点','globe','bt sm','sites')
+   $('.stats').insertAdjacentHTML('beforebegin','<div class="trafficPrompt between wrap"><span>当前版本还没有收到请求。验证接入后，正常访问会计入总请求量。</span>'+next+'</div>')
   }
- })
- if($('.charts'))$('.charts').insertAdjacentHTML('afterend',performancePanel())
+  $('.charts').insertAdjacentHTML('afterend',performancePanel())
+ }
 }
 function performancePanel(){
  const values=state.perf.filter(p=>!siteId||p.Site===siteId)
@@ -346,13 +402,19 @@ handlers.menu=(id,el)=>{
  pop.innerHTML=content;pop.dataset.menu=id;const box=el.getBoundingClientRect();pop.style.right=Math.max(12,innerWidth-box.right)+'px';pop.style.top=box.bottom+10+'px'
 }
 handlers.logout=()=>task(async()=>{await request('session',null,'DELETE');location.reload()})
-handlers.help=()=>panel('使用帮助',props([['内置代理插件','保留原有业务转发，在站点配置中查看插件安装步骤。检测不可用时继续转发，轻盾的拦截和暂停访问暂时失效。'],['由轻盾转发','访问域名是访客打开的网站，转发目标地址是处理请求的后端服务。使用现有代理时，代理应传递正确的 Host、X-Forwarded-For 和 X-Forwarded-Proto。'],['验证流量','在观察模式下用测试规则命中一次，确认应用收到请求，再到「安全事件」核对记录。'],['启用拦截','在「站点配置 → 防护、限流与路径」中切换，确认前先验证正常业务。'],['版本','已确认的配置在重启后自动恢复。未发布的编辑只留在本页。']]),btn('close','知道了'))
+handlers.help=()=>panel('使用帮助',props([['内置代理插件','保留原有业务转发，在站点配置中查看插件安装步骤。检测不可用时继续转发，轻盾的拦截和暂停访问暂时失效。'],['由轻盾转发','访问域名是访客打开的网站，转发目标地址是处理请求的后端服务。使用现有代理时，代理应传递正确的 Host、X-Forwarded-For 和 X-Forwarded-Proto。'],['验证流量','在「站点管理」点「验证流量」，再刷新网站或调用接口。普通请求计入总量，只有需要关注的请求才有安全事件。'],['启用拦截','在「站点配置 → 防护、限流与路径」中切换，确认前先验证正常业务。'],['版本','已确认的配置在重启后自动恢复。未发布的编辑只留在本页。']]),btn('close','知道了'))
 handlers.event=id=>{
  const e=eventOf(id),d=e.raw
  const match=d.findings||[]
- panel('安全事件详情',props([['请求编号',esc(id)],['站点',esc(e.host)],['请求方法与路径',pathTag(e)],['配置版本','R'+e.version],
- ['来源标识（脱敏）',esc(d.client||'—')],['检查状态',esc(({complete:'已完整检查',partial:'只完成部分检查',not_run:'未检查'})[d.coverage]||'历史记录')],
- ['防护模式',modeText[d.mode]||'—'],['处理结果',e.archived?'明细已过期':tag(...actions[e.action])],['WAF 状态码',d.local||'—'],['后端状态码',d.origin||'—'],['检测耗时',d.inspectUs?(d.inspectUs/1000).toFixed(2)+' ms':'—'],['处理原因',esc(labels[d.reason]||d.reason||'暂无记录')],['生效的例外',esc(d.grants?.join('、')||'无')],['请求风险分数',d.score??'未知']],'lined')+
+ const rateResult=({not_run:'未检查',off:'未启用',within:'未超额',would_limit:'超额仅记录，限流未拦截',limited:'已拦截，返回 HTTP 429'})[d.rateResult]
+ const tune=siteOf(e.site)&&match.some(f=>f.code==='rate'||f.code==='cc')
+  ?btn('eventRate','查看限流设置','sliders-horizontal','link',id):''
+ const reason=d.reason==='nginx_allow'&&d.rateResult==='would_limit'?'已交给原代理继续处理':labels[d.reason]||d.reason||'暂无记录'
+ const source=e.ip?`<div id="eventIP" data-request="${esc(id)}">${eventIP(e)}</div>`:
+  props([['来源 IP',d.client?'本条事件仅有脱敏标识':e.archived?'明细已过期':'未获取到可信地址'],...(d.client?[['来源标识',esc(d.client)]]:[])],'lined')
+ panel('安全事件详情',source+props([['请求时间',d.time?stamp(d.time,'full')+'（北京时间）':'—'],['请求编号',esc(id)],['站点',esc(e.host)],['请求范围',pathTag(e)],['配置版本','R'+e.version],
+ ['规则检查',esc(({complete:'已完整检查',partial:'只完成部分检查',not_run:d.action==='limit'?'限流已拦截，未执行规则检查':'未检查'})[d.coverage]||'历史记录')],
+ ['规则模式',modeText[d.mode]||'—'],['限流结果','<div class="between wrap">'+(rateResult||'—')+tune+'</div>'],['处理结果',e.archived?'明细已过期':tag(...actions[e.action])],['WAF 状态码',d.local||'—'],['后端状态码',d.origin||'—'],['检测耗时',d.inspectUs?(d.inspectUs/1000).toFixed(2)+' ms':'—'],['处理原因',esc(reason)],['生效的例外',esc(d.grants?.join('、')||'无')],['请求风险分数',d.score??'未知']],'lined')+
  '<h3>触发的规则与检查项</h3>'+(match.length?'':'<p class="sub">没有触发具体规则</p>')+match.map(f=>`<p>${esc(f.rule?(ruleInfo[f.rule]?ruleName(f.rule):nameFor(f.rule)):(labels[f.code]||f.code))}</p>`).join(''),btn('close','关闭')+(!e.archived&&match.length&&e.site?btn('newCase','发起误报复核','clipboard-check','bt primary',id):''))
 }
 function nameFor(id){return (publishedPlans.flatMap(p=>p.rules).find(r=>r.id===id)?.name||'自定义规则')+' · '+id}
@@ -396,7 +458,8 @@ handlers.confirmRemoveAllow=ip=>task(async()=>{
  await changeIP(s,policy,'移除白名单','allow')
 })
 handlers.confirmRelease=id=>task(async()=>{
- const site=ipForm.site
+ const site=ipBans.find(b=>b.id===id)?.site
+ if(!site)throw Error('没有找到这条封禁记录，请刷新后重试。')
  await request('bans',{id,site},'DELETE')
  await refreshData();render();openBans(site,'','ban','已解封')
 })
@@ -428,7 +491,29 @@ decideRules=async(rules,sample,done,onError)=>{
 }
 const notReady=()=>panel('暂未开放',note('当前版本暂不支持此功能，站点设置不会改变。','warn'),btn('close','知道了'))
 for(const key of ['observe','observeCheck','grant','testGrant','revoke','simulate','newDemo','restore','systemCard','startImport','applyPackage','onlineVersions','installPanel','noticeEdit','syncOne','editMember'])handlers[key]=notReady
-handlers.updates=()=>panel('引擎和规则库',props([['检测引擎','Coraza v3.8.1'],['内置规则库','OWASP CRS v4.25.2 LTS'],['检测等级','基础（PL1）'],['拦截分数线','累计 5 分。观察模式下只记录。']])+note('当前版本随轻盾一起安装，暂不支持单独更新。'),btn('close','关闭'))
+function softwarePanel(result){
+ const managed=state.managedUpdates,on=state.autoUpdate
+ const mode=state.options.Docker?'Docker':managed?'系统服务':'独立运行'
+ const status=!result?'':result.available?note('可用版本 '+esc(result.version)+(result.compatible?'，升级时轻盾将短暂重启。':' 需要迁移数据库，请按发行说明手动升级。'),'warn'):good('当前没有可用的新版本')
+ const manual=state.os==='windows'?'以管理员身份运行安装目录下的 update.ps1。':'在服务器执行 <code>sudo waf upgrade</code>。'
+ let actions=managed?'<div class="between wrap"><h3>自动升级</h3>'+btn('autoUpdate',on?'关闭自动升级':'开启自动升级','','bt sm')+'</div>'+
+  '<p class="sub">'+(on?'已开启':'未开启')+' · 每天凌晨 3 点按服务器本地时间检查，有兼容新版时自动备份、升级并重启轻盾。</p>'+note('如需立即升级，'+manual):
+  state.options.Docker?note('官网一键部署的用户可在宿主机重新运行新版启动器，按提示升级。自建 Compose 请按部署文档更新镜像。'):
+  note('独立运行请先停服并备份，再替换程序。安装为 Linux 或 Windows 系统服务后，可开启定时升级。')
+ panel('软件升级',props([['轻盾版本',esc(state.version)+' · '+mode],['检测引擎','Coraza v3.8.1'],['内置规则库','OWASP CRS v4.25.2 LTS'],['检测等级','基础（PL1）'],['拦截分数线','累计 5 分。观察模式下只记录。']],'lined')+status+actions+
+  '<p class="small sub">检测引擎与内置规则库随轻盾一起更新。检查更新只获取公开版本信息。</p>',btn('close','关闭')+btn('checkSoftware','检查更新','refresh-cw','bt primary'),true)
+}
+handlers.updates=()=>softwarePanel()
+handlers.checkSoftware=()=>task(async()=>{const result=await request('updates');if(sheet.open&&$('#sheet [data-do=checkSoftware]'))softwarePanel(result)})
+handlers.autoUpdate=()=>{
+ const on=!state.autoUpdate
+ panel(on?'开启自动升级':'关闭自动升级',on?note('每天凌晨 3 点检查升级。安装兼容的新版本时，轻盾会短暂停止。由轻盾转发的网站可能中断，请确认该时间适合维护。','warn')+note('下载和校验通过后备份。启动校验失败将尝试恢复原程序。'):note('关闭后不再定时安装新版本，仍可手动检查和升级。'),
+  btn('updates','取消')+btn('saveAutoUpdate',on?'确认开启':'确认关闭','','bt primary',on?'on':'off'),true)
+}
+handlers.saveAutoUpdate=id=>task(async()=>{
+ const result=await request('auto-update',{enabled:id==='on'},'PUT')
+ state.autoUpdate=result.enabled;render();softwarePanel();toast(result.enabled?'已开启自动升级':'已关闭自动升级')
+})
 handlers.hubOpen=k=>k==='cc'?hubOpen(k):k==='cert'?certSettings(siteOf(siteId)):notReady()
 function certSettings(s){
  if(!s)return
@@ -451,7 +536,7 @@ handlers.replaceCert=id=>task(async()=>{
 })
 handlers.recommended=id=>{
  const s=siteOf(id)
- panel('推荐配置',props([['站点',esc(s.host)],['防护模式','观察'],['访问限流','初次接入保持关闭'],['内置规则','PL1 · 152 条'],['自定义规则','先记录，再验证误报']])+note('建议先在观察模式下验证登录、提交和回调。'),btn('close','关闭')+btn('toggleAccessLive','调整模式和限流','sliders-horizontal','bt primary'))
+ panel('推荐配置',props([['站点',esc(s.host)],['防护模式','观察'],['访问限流','初次接入保持关闭'],['内置规则','PL1 · '+catalogIDs.length+' 条'],['自定义规则','先记录，再验证误报']])+note('建议先在观察模式下验证登录、提交和回调。'),btn('close','关闭')+btn('toggleAccessLive','调整模式和限流','sliders-horizontal','bt primary'))
 }
 handlers.toggleAccessLive=()=>{sheet.close();if(expandedSite!==siteId)expandAccess(true);scrollToSite('advancedSite')}
 handlers.slice=id=>{if(id==='4')browseEvents('block');else browseEvents('block',reasons[+id])}
@@ -485,17 +570,22 @@ Object.assign(featMeta,{
  notice:['告警通知','bell','选择接收安全告警的方式和联系人。'],
  fleet:['多节点管理','server-cog','统一查看多台 WAF 的运行状态和配置版本。'],
  staff:['账号与密码','key-round','设置、修改或重置控制台管理员的登录密码。'],
- upgrade:['引擎和规则库','package-check','查看当前的防护引擎、内置规则库和拦截分数线。'],
+ upgrade:['软件升级','package-check','检查轻盾版本，设置自动升级，查看引擎和规则库。'],
  install:['服务状态','monitor','查看 WAF 接收端口、配置版本和请求耗时。'],
  cert:['HTTPS 证书','badge-check','查看证书到期时间，上传新证书和私钥。'],
  audit:['操作记录','file-clock','查看发布、回滚、IP 封禁和账号变更等记录。']
 })
+// Keep planned tools in the offline prototype. The installed console lists only usable actions.
+hubGroups.guard=['cc']
+hubGroups.service=['cert']
+hubGroups.system=['staff','accessList','upgrade','install','audit']
 const baseHubPage=hubPage
 hubPage=()=>{
  const html=document.createElement('div')
  html.innerHTML=baseHubPage()
- html.querySelectorAll('[data-do=systemCard]').forEach(b=>{const t=b.querySelector('.tag');if(b.dataset.id==='staff'&&t)t.textContent=accountState.passwordSet?'已设置':'未设置';else if(t)t.textContent=({accessList:state.accessEnabled?'仅白名单':'允许所有 IP',upgrade:'查看版本',audit:'查看记录',install:'查看详情'})[b.dataset.id]||'暂未开放'})
- const foot=html.querySelector('.hubFoot');if(foot)foot.textContent='标有「暂未开放」的功能在当前版本中不可用。';return html.innerHTML
+ html.querySelectorAll('[data-do=systemCard]').forEach(b=>{const t=b.querySelector('.tag');if(b.dataset.id==='staff'&&t)t.textContent=accountState.passwordSet?'已设置':'未设置';else if(t)t.textContent=({accessList:state.accessEnabled?'仅白名单':'允许所有 IP',upgrade:state.autoUpdate?'自动升级':state.version,audit:'查看记录',install:'查看详情'})[b.dataset.id]||'暂未开放'})
+ html.querySelector('.hubFoot')?.remove()
+ return html.innerHTML
 }
 handlers.saveConsoleAccess=()=>task(async()=>{
  const saved=await request('console-access',accessDraft(),'PUT')
@@ -510,7 +600,7 @@ handlers.systemCard=k=>{
  if(k!=='audit')return notReady()
  return task(async()=>{
   const log=await request('audit')
-  const reason={proxy_connect:'代理自动接入',docker_access:'Docker 应用访问',console_access:'控制台访问',password:'账号与密码',runtime_verified:'确认生效',review:'误报复核',publish:'提交发布',rollback:'提交回滚',revoke:'撤销例外',ban:'IP 封禁',unban:'解除封禁'}
+  const reason={auto_update:'自动升级设置',proxy_connect:'代理自动接入',docker_access:'Docker 应用访问',console_access:'控制台访问',password:'账号与密码',runtime_verified:'确认生效',review:'误报复核',publish:'提交发布',rollback:'提交回滚',revoke:'撤销例外',ban:'IP 封禁',unban:'解除封禁'}
   const rows=log.map(r=>'<tr><td>'+esc(new Date(r.at).toLocaleString())+'</td><td>'+(r.actor==='local'?'控制台管理员':'系统')+'</td><td>'+esc(reason[r.reason]||r.reason)+'</td><td>'+(r.rev?'R'+r.rev+' · ':'')+esc(r.summary)+'</td></tr>').join('')
   panel('操作记录',table(['时间','操作人','操作','版本或记录'],rows,empty('暂无操作','发布站点或复核后可查看记录。'))+note('显示最近 200 条操作。'),btn('close','关闭'),true)
  })
@@ -534,11 +624,20 @@ boot()
 let lastInteraction=Date.now()
 for(const name of ['pointerdown','keydown','wheel'])document.addEventListener(name,()=>{lastInteraction=Date.now()},{passive:true})
 setInterval(async()=>{
- if(Date.now()-lastInteraction>120000||document.hidden||working||sheet.open||!['overview','events','diagnostics'].includes(page)||$('#search')===document.activeElement)return
+ if(Date.now()-lastInteraction>120000||document.hidden||working||sheet.open||!['overview','events','diagnostics','sites'].includes(page)||$('#search')===document.activeElement)return
  try{
+  const initial=rev,view=page
   const fresh=await request('status')
-  if(working||sheet.open||document.activeElement===document.querySelector("#search")||fresh.runningRev!==rev||!['overview','events','diagnostics'].includes(page))return
-  refill(fresh);render()
+  if(working||sheet.open||document.activeElement===$('#search')||page!==view||rev!==initial)return
+  if(fresh.runningRev!==rev){
+   if(!$('#newVersion'))$('#main').insertAdjacentHTML('afterbegin','<div class="trafficPrompt between wrap" id="newVersion" role="status"><span>配置已更新到 R'+fresh.runningRev+'，当前页面仍显示 R'+rev+'。</span>'+btn('refresh','刷新数据','refresh-cw','bt sm')+'</div>')
+   return
+  }
+  if(page==='sites'){
+   updateSiteRows(fresh)
+   return
+  }
+  if(['overview','events','diagnostics'].includes(page)){refill(fresh);render()}
  }catch(e){warn(e.message)}
 },15000)
 

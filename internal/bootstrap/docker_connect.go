@@ -97,7 +97,7 @@ func DockerConsole(ctx context.Context) error {
 	return scan.Err()
 }
 
-func RelayDocker(dir string) error {
+func RelayDocker(dir, mode string) error {
 	var c net.Conn
 	var err error
 	for i := 0; i < 40; i++ {
@@ -111,7 +111,7 @@ func RelayDocker(dir string) error {
 		return errors.New("轻盾容器尚未就绪，请检查服务状态。")
 	}
 	defer c.Close()
-	if _, err = io.WriteString(c, "docker-link\n"); err != nil {
+	if _, err = io.WriteString(c, mode+"\n"); err != nil {
 		return err
 	}
 	go func() { _, _ = io.Copy(c, os.Stdin); c.Close() }()
@@ -156,19 +156,34 @@ func (a *Admin) dockerCall(q setup.DockerRequest) (setup.DockerResult, error) {
 	a.dockerMu.Lock()
 	defer a.dockerMu.Unlock()
 	opts := a.Service.Options
-	if a.connector == nil {
+	link := &a.connector
+	if q.Panel && a.panelConnector != nil {
+		link = &a.panelConnector
+	}
+	if *link == nil {
 		if opts.Docker {
+			if q.Panel {
+				return result, errors.New("未连接宝塔助手。请在宝塔服务器上用原账号重新运行新版 Docker 一键安装程序，选择启用宝塔助手，再点「重新检测」。")
+			}
 			return result, errors.New("请在宿主机打开免安装包里的「启动 Docker 轻盾」，保持窗口开启后重试。")
+		}
+		if q.Panel && os.Geteuid() != 0 {
+			if _, err := os.Stat("/www/server/nginx/sbin/nginx"); err == nil || os.IsPermission(err) {
+				return result, errors.New("未连接宝塔助手。请在服务器上运行 sudo waf panel-helper --setup，启用后点「重新检测」。")
+			}
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 105*time.Second)
 		defer cancel()
 		return (setup.DockerHost{Port: opts.Proxy, Bind: opts.Bind}).Run(ctx, q)
 	}
-	c := a.connector
+	c := *link
 	c.SetDeadline(time.Now().Add(108 * time.Second))
 	if json.NewEncoder(c).Encode(q) != nil || json.NewDecoder(io.LimitReader(c, 512<<10)).Decode(&result) != nil {
 		c.Close()
-		a.connector = nil
+		*link = nil
+		if q.Panel {
+			return result, errors.New("宝塔助手连接中断。请稍后点「重新检测」，若仍未恢复，请检查助手服务。")
+		}
 		return result, errors.New("宿主机连接中断，请重新打开「启动 Docker 轻盾」并检查接入状态。")
 	}
 	c.SetDeadline(time.Time{})

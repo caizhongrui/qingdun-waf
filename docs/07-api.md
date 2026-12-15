@@ -10,11 +10,36 @@
 - 可编辑资源使用 `If-Match: "3"` 表示期望 editNo=3。版本变更请求必须带 `baseRev` 和 `authEpoch`，其中 `baseRev` 仅在尚未发布时可为 null。`checkHash` 绑定基准、完整候选、规则包、映射、验证结果和受影响的临时授权。服务端重算后再提交，不信任客户端传来的结论。
 - 成功返回 200 或 201。已提交但未确认的版本返回 202 和命令查询地址。`confirmed` 表示已读回运行版本且确认事务成功。不能把 202 解释为已生效，也不能在超时后生成新的命令号盲目重试。
 
+### 程序升级
+
+- `GET /api/v1/status` 的 `version`、`managedUpdates`、`autoUpdate` 分别表示程序版本、系统服务升级支持和自动升级开关。站点配置发布号独立维护。
+- `GET /api/v1/updates` 读取固定官网地址的清单，返回 `version`、`available`、`compatible`。不接受自定义下载地址。
+- `PUT /api/v1/auto-update` 仅接受 `{"enabled":true}` 或 `{"enabled":false}`，要求管理员会话、CSRF、命令号、本机或 HTTPS。此设置只控制系统服务的定时任务。下载、备份和替换均由主机升级器完成。
+
+### 删除已接入的站点
+
+控制台只提交当前站点的 ID 和版本信息。向 `POST /api/v1/checks` 发送以下请求，收到 `checkHash` 后将其加入原请求，携带 `Idempotency-Key` 提交至 `POST /api/v1/releases`。
+
+```json
+{"baseRev":12,"authEpoch":0,"removeSite":"s1","label":"删除站点 portal.example.com","reason":"站点退役"}
+```
+
+`removeSite` 不能与配置文档、历史回滚或防护例外申请一同提交。服务端根据已发布的版本移除指定站点、专属策略及共享策略中的绑定和停用标记。新版本不再包含本站的临时观察和字段例外，提交时一并解除本站 IP 封禁。未发布的其他站点草稿不参与本次发布。删除最后一个站点后仍可登录控制台、查看历史和重新接入。外部代理、DNS、Docker 容器与应用级暂停状态由各自的管理入口维护。
+
 ### 本机代理自动接入
 
-`POST /api/v1/proxy-connect` 仅操作已发布的代理站点。需要管理员会话、CSRF、命令号和本机或 HTTPS 访问。请求只接受 `site`、`revision` 和可选的 `confirm`、`installNjs`、`container`。省略 `container` 时仅处理代理 IP 为本机回环的站点。首次调用仅读取主机预设位置，返回范围、文件数、是否自动重载与一次性确认令牌。`present` 表示已存在对应配置，不重复写入。
+`POST /api/v1/proxy-connect` 仅操作已发布的代理站点。需要管理员会话、CSRF、命令号和本机或 HTTPS 访问。请求只接受 `site`、`revision` 和可选的 `confirm`、`installNjs`、`container`、`panel`。未选宝塔或容器时仅处理代理 IP 为本机回环的站点。首次调用仅读取主机预设位置，返回范围、文件数、是否自动重载与一次性确认令牌。`present` 表示已存在对应配置，不重复写入。
 
-预览阶段不下载或安装模块。Nginx 会返回版本 `nginx`、检测说明 `njs`，仅需安装时返回 `installNjs: true`。第二次请求附上令牌。若预览需要安装，必须显式提交 `installNjs: true`，授权内容不匹配时返回 409。模块来源、版本、文件摘要和可用状态由服务端判定并随预览一并核对。令牌限同一会话、同一版本、同一配置，5 分钟内有效。使用时消耗，冲突返回 409。该主机操作单独写入 `audit_log`，不生成策略版本或可重放的发布命令。`prepared` 表示已写入等待加载，`reload_requested` 表示已发送重载命令，`audit_incomplete` 提示结果审计未成功。应通过正常请求核实代理实际加载状态。失败后请重新检查。网页不能指定配置文件、可执行文件、模块下载地址或检测地址。
+预览阶段不下载或安装模块。Nginx 会返回版本 `nginx`、检测说明 `njs`，仅需安装时返回 `installNjs: true`。第二次请求附上令牌。若预览需要安装，必须显式提交 `installNjs: true`，授权内容不匹配时返回 409。模块来源、版本、文件摘要和可用状态由服务端判定并随预览一并核对。令牌限同一会话、同一版本、同一配置，5 分钟内有效。使用时消耗，冲突返回 409。代理文件操作单独写入 `audit_log`。宝塔接入时，如需更新站点可信代理 IP，会额外生成配置版本。`prepared` 表示已写入等待加载，`reload_requested` 表示已发送重载命令，`audit_incomplete` 提示结果审计未成功。应通过正常请求核实代理实际加载状态。失败后请重新检查。网页不能指定配置文件、可执行文件、模块下载地址或检测地址。
+
+### 宝塔 Nginx 接入
+
+只读探测与接入授权相互独立。探测仍检查管理员会话、白名单、请求来源、CSRF 和命令号，不接受路径、地址、站点或写入参数。远程 HTTP 可发起只读探测，返回 `localConfirm: true` 时请走终端确认流程。浏览器预览和写入 `proxy-connect` 继续要求本机或 HTTPS。
+
+- 在 `POST /api/v1/nginx-panel` 发送 `{}`，返回 `available`。找到正在使用的宝塔 Nginx 后，返回实测的 IPv4 来源 `proxy` 和宿主机回环检测地址 `detector`。检测通过宿主机启动器和一次性 HEAD 探测完成。若尚无站点监听，探测阶段会临时绑定检测端口，只响应本次探测，结束后关闭。探测不会登记站点或修改可信列表。
+- 调用 `POST /api/v1/proxy-connect` 时传入 `site`、`revision` 和 `panel: true`，不要指定容器或安装 njs。预览返回 `peer`、`detector`、`module` 和一次性令牌 `token`。确认时以 `confirm` 传回令牌，再次验证实际连接来源、进程、端口和配置。更新来源后必须通过本站就绪检查。如接入失败，尝试通过新配置版本恢复原来源。已存在的匹配配置可只同步可信 IP。
+- `GET /api/v1/status` 的 `inspected` 按站点 ID 返回本次加载配置后最近一次通过入口身份检查的请求时间（Unix 毫秒）。直接接入、代理串联和插件接入都计入，后续被 IP 防护或限流拒绝的请求也计入。0 表示尚未收到。内部连通性探测不计入。
+- 「验证流量」先读取本站的 `lastSeen` 作为基准，再每 2 秒查询一次，最长等待 60 秒。只有配置版本一致且时间比基准新，才能确认有新请求。此操作不会主动向网站发包，也不区分发起验证的用户与其他访客。
 
 ### 本机 Docker Nginx 接入
 
@@ -38,7 +63,7 @@ OpenResty、Traefik、HAProxy 和 Envoy 使用 `POST /_qingdun/v1/inspect`，Hos
 
 ## 2. 管理操作与数据表
 
-表内路径均相对 `/api/v1`。配置发布的持久化命令还写 commands 及 audit_log。查询不返回私钥、原始命中、完整 IP、请求正文和身份令牌。
+表内路径均相对 `/api/v1`。配置发布的持久化命令还写 commands 及 audit_log。查询不返回私钥、原始命中、请求正文和身份令牌。登录管理员可在 `GET /status` 的 `events` 和 `GET /events`、`GET /events/{id}` 中读取事件来源 `sourceIp`。该字段与限流使用同一已校验地址。旧记录或无法确认来源时省略，`client` 仍为脱敏标识。`GET /diagnostics` 省略事件来源 IP。
 
 | HTTP 操作 | 主要输入 → 输出 | 处理模块与主要数据 |
 | --- | --- | --- |
@@ -49,6 +74,7 @@ OpenResty、Traefik、HAProxy 和 Envoy 使用 `POST /_qingdun/v1/inspect`，Hos
 | PUT /console-access | 提交 `enabled`、`entries` 和 `revision`，返回保存后的完整设置 | 需登录和 CSRF。独立版本冲突返回 409，无效地址或启用时排除当前 IP 返回 422 和字段 `consoleEntries`。保存后下一次请求生效 |
 | POST /password | `currentPassword`、`newPassword`、`confirmPassword`、`reset` → 保存后注销会话 | 管理员账号单独校验，首次设置无需旧密码。重置仅允许新登录码换取的短时会话。写入 console_credential 和 audit_log，不保存命令载荷或其摘要 |
 | GET /status | 无 → 目标、运行、稳定版本，授权序号，站点模式与健康，事件缺口 | reporting，node_state、grant_revocations、运行快照、loss_windows |
+| GET /traffic | 必填 `siteId` → `runningRev`、`lastSeen` | 需登录。仅查询本站运行快照，未知站点返回 404。响应禁止缓存，不包含 IP 或事件明细。 |
 | GET /diagnostics | 可选 siteId → 目录、端口、受控源站、证书、容量与版本检查 | configuration、assets，仅读取已登记对象 |
 | GET /revisions/{rev} | 版本号 → 规范化声明、规则包摘要、有效值来源、历史授权引用 | configuration，revisions 和同版配置子表。历史引用不代表当前有效 |
 | GET /commands/{id} | 命令号 → verb、resultRef、状态、目标与确认结果 | release，commands、releases、audit_log、运行版本 |
@@ -63,7 +89,7 @@ OpenResty、Traefik、HAProxy 和 Envoy 使用 `POST /_qingdun/v1/inspect`，Hos
 | POST /rollbacks | sourceRev、baseRev、authEpoch、checkHash、reason → ReleaseResult | release，重新验证旧内容和当前授权交集，产生一个新版本 |
 | GET /events | 时间、siteId、routeId、action、ruleId、游标 → 事件页与缺口 | reporting，decisions、findings、loss_windows |
 | GET /events/{requestId} | 请求编号 → 唯一决策、按 ordinal 排序的原因、已选授权 | reporting，decisions、findings、decision_grants。没有持久化明细时不能推断该请求未发生 |
-| GET /stats | 时间、站点、路由、版本 → 各项计数、分母和缺口 | reporting，minute_stats、loss_windows。区分 WAF 拦截和源站 403 |
+| GET /stats | 可选 `siteId`，按站点和分钟汇总。`Counts` 依次为请求总数、规则拦截、规则命中未拦截、限流拦截。`WouldLimit` 单列限流观察时的超额次数 | 与 GET /status 的 `stats` 同结构。访问限流和 CC 共用限流统计。事件 `rateResult=would_limit` 只说明限流未拦截，最终处理结果看 `action` |
 | GET /readiness | siteId、候选检测摘要 → 关键样本、未复核问题、覆盖与缺口、是否可转阻断 | reporting，复核单、统计及受控测试证据。不可用数据标记未知 |
 | POST /cases | requestId、ordinal、owner → caseId、editNo 或同组待复核单 | review，先读事件摘要，再写 review_cases。各库独立提交 |
 | GET /cases | status、owner、游标 → 复核单列表 | review，review_cases |

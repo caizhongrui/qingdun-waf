@@ -2,6 +2,7 @@
 package telemetry
 
 import (
+	"crypto/cipher"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -26,6 +27,7 @@ type sample struct {
 }
 type Recorder struct {
 	db         *sql.DB
+	sourceKey  cipher.AEAD
 	writer     string
 	queue      chan domain.Event
 	stop, done chan struct{}
@@ -36,8 +38,12 @@ type Recorder struct {
 	next       int
 }
 
-func New(db *sql.DB) *Recorder {
-	a := &Recorder{db: db, writer: domain.ID(), queue: make(chan domain.Event, 2048), stop: make(chan struct{}), done: make(chan struct{}), counts: make(map[key]*[12]int)}
+func New(db *sqlite.DB) *Recorder {
+	ipKey, err := sourceCipher(db.Dir)
+	if err != nil {
+		log.Print("无法加载事件加密密钥，仅记录来源标识。请检查密钥目录。", err)
+	}
+	a := &Recorder{db: db.Events, sourceKey: ipKey, writer: domain.ID(), queue: make(chan domain.Event, 2048), stop: make(chan struct{}), done: make(chan struct{}), counts: make(map[key]*[12]int)}
 	go a.run()
 	return a
 }
@@ -178,7 +184,7 @@ func (a *Recorder) write(rows []domain.Event, counts map[key]*[12]int, lost int6
 		}
 	}
 	for _, e := range rows {
-		exec("insert into decisions values(?,?,?,?,?,?,?,?,?,?,?,null,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", e.ID, e.Time, e.Duration, e.Rev, sqlite.Null(e.Site), sqlite.Null(e.Route), e.Method, e.Media, e.Client, nil, sqlite.Null(e.Hash), sqlite.Null(e.Mode), sqlite.Null(e.Rate), e.Hard, e.RateResult, e.Coverage, e.Stage, e.Advice, sqlite.Null(e.Interrupt), e.Score, e.Action, sqlite.Null(e.Local), sqlite.Null(e.Origin), sqlite.Null(e.Sent), e.Outcome, e.Reason)
+		exec("insert into decisions values(?,?,?,?,?,?,?,?,?,?,?,null,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", e.ID, e.Time, e.Duration, e.Rev, sqlite.Null(e.Site), sqlite.Null(e.Route), e.Method, e.Media, e.Client, sqlite.Null(a.sealSource(e)), sqlite.Null(e.Hash), sqlite.Null(e.Mode), sqlite.Null(e.Rate), e.Hard, e.RateResult, e.Coverage, e.Stage, e.Advice, sqlite.Null(e.Interrupt), e.Score, e.Action, sqlite.Null(e.Local), sqlite.Null(e.Origin), sqlite.Null(e.Sent), e.Outcome, e.Reason)
 		for _, id := range e.Grants {
 			exec("insert into decision_grants values(?,?,?)", e.ID, id, "selected")
 		}
@@ -212,7 +218,7 @@ func (a *Recorder) write(rows []domain.Event, counts map[key]*[12]int, lost int6
 	return t.Commit()
 }
 func (a *Recorder) Events(site, id string) ([]domain.Event, error) {
-	rows, err := a.db.Query(`select request_id,started_ms,duration_us,rev,coalesce(site_id,''),coalesce(route_id,''),method,media_type,client_tag,coalesce(policy_hash,''),coalesce(rule_mode,''),coalesce(rate_mode,''),hard_check,rate_result,coverage,stage,advice,coalesce(interrupt_rule,0),score,action,coalesce(local_status,0),coalesce(origin_status,0),coalesce(sent_status,0),outcome,reason_code,inspect_us,body_bytes,findings_json,(select json_group_array(grant_id) from decision_grants g where g.request_id=decisions.request_id) from decisions join timings using(request_id) where (?='' or site_id=?) and (?='' or request_id=?) order by started_ms desc limit 200`, site, site, id, id)
+	rows, err := a.db.Query(`select request_id,started_ms,duration_us,rev,coalesce(site_id,''),coalesce(route_id,''),method,media_type,coalesce(client_tag,''),coalesce(edge_ref,''),coalesce(policy_hash,''),coalesce(rule_mode,''),coalesce(rate_mode,''),hard_check,rate_result,coverage,stage,advice,coalesce(interrupt_rule,0),score,action,coalesce(local_status,0),coalesce(origin_status,0),coalesce(sent_status,0),outcome,reason_code,inspect_us,body_bytes,findings_json,(select json_group_array(grant_id) from decision_grants g where g.request_id=decisions.request_id) from decisions join timings using(request_id) where (?='' or site_id=?) and (?='' or request_id=?) order by started_ms desc limit 200`, site, site, id, id)
 	if err != nil {
 		return nil, err
 	}
@@ -220,8 +226,8 @@ func (a *Recorder) Events(site, id string) ([]domain.Event, error) {
 	out := []domain.Event{}
 	for rows.Next() {
 		var e domain.Event
-		var raw, refs string
-		if err = rows.Scan(&e.ID, &e.Time, &e.Duration, &e.Rev, &e.Site, &e.Route, &e.Method, &e.Media, &e.Client, &e.Hash, &e.Mode, &e.Rate, &e.Hard, &e.RateResult, &e.Coverage, &e.Stage, &e.Advice, &e.Interrupt, &e.Score, &e.Action, &e.Local, &e.Origin, &e.Sent, &e.Outcome, &e.Reason, &e.Inspect, &e.Body, &raw, &refs); err != nil {
+		var raw, refs, edgeRef string
+		if err = rows.Scan(&e.ID, &e.Time, &e.Duration, &e.Rev, &e.Site, &e.Route, &e.Method, &e.Media, &e.Client, &edgeRef, &e.Hash, &e.Mode, &e.Rate, &e.Hard, &e.RateResult, &e.Coverage, &e.Stage, &e.Advice, &e.Interrupt, &e.Score, &e.Action, &e.Local, &e.Origin, &e.Sent, &e.Outcome, &e.Reason, &e.Inspect, &e.Body, &raw, &refs); err != nil {
 			return nil, err
 		}
 		if err = json.Unmarshal([]byte(refs), &e.Grants); err != nil {
@@ -230,20 +236,21 @@ func (a *Recorder) Events(site, id string) ([]domain.Event, error) {
 		if err = json.Unmarshal([]byte(raw), &e.Findings); err != nil {
 			return nil, err
 		}
+		e.SourceIP = a.openSource(e, edgeRef)
 		out = append(out, e)
 	}
 	return out, rows.Err()
 }
 
 type Stat struct {
-	Site                                          string
-	Time                                          int64
-	Counts                                        [4]int64
-	NotRun, Partial, Errors, Origin403, Forwarded int64
+	Site                                                      string
+	Time                                                      int64
+	Counts                                                    [4]int64
+	NotRun, Partial, Errors, Origin403, Forwarded, WouldLimit int64
 }
 
 func (a *Recorder) Stats(site string) ([]Stat, error) {
-	rows, err := a.db.Query(`select site_id,minute_ms,sum(total),sum(blocked),sum(would_block),sum(limited),sum(not_run),sum(partial),sum(errors),sum(origin_403),sum(forwarded) from minute_stats where minute_ms>=? and (?='' or site_id=?) group by site_id,minute_ms order by minute_ms desc limit 30000`, time.Now().UnixMilli()-14*86400000, site, site)
+	rows, err := a.db.Query(`select site_id,minute_ms,sum(total),sum(blocked),sum(would_block),sum(limited),sum(not_run),sum(partial),sum(errors),sum(origin_403),sum(forwarded),sum(would_limit) from minute_stats where minute_ms>=? and (?='' or site_id=?) group by site_id,minute_ms order by minute_ms desc limit 30000`, time.Now().UnixMilli()-14*86400000, site, site)
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +258,7 @@ func (a *Recorder) Stats(site string) ([]Stat, error) {
 	out := []Stat{}
 	for rows.Next() {
 		var s Stat
-		if err = rows.Scan(&s.Site, &s.Time, &s.Counts[0], &s.Counts[1], &s.Counts[2], &s.Counts[3], &s.NotRun, &s.Partial, &s.Errors, &s.Origin403, &s.Forwarded); err != nil {
+		if err = rows.Scan(&s.Site, &s.Time, &s.Counts[0], &s.Counts[1], &s.Counts[2], &s.Counts[3], &s.NotRun, &s.Partial, &s.Errors, &s.Origin403, &s.Forwarded, &s.WouldLimit); err != nil {
 			return nil, err
 		}
 		out = append(out, s)

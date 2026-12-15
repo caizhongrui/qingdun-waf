@@ -90,7 +90,7 @@ func Run(ctx context.Context, dir string, o domain.Options, console bool, ready 
 	if err != nil {
 		return err
 	}
-	rec := telemetry.New(db.Events)
+	rec := telemetry.New(db)
 	defer rec.Close()
 	gw := gateway.New(gateway.NewLimits(db, bans), rec)
 	srv := release.New(db, gw, o)
@@ -145,6 +145,9 @@ func Run(ctx context.Context, dir string, o domain.Options, console bool, ready 
 			}
 			c.SetDeadline(time.Now().Add(120 * time.Second))
 			switch strings.TrimSpace(raw) {
+			case "panel-link":
+				a.attachPanel(c)
+				continue
 			case "docker-link":
 				if o.Docker {
 					a.attachDocker(c)

@@ -161,7 +161,7 @@ erDiagram
 
 | 表 | 关键字段与关系 | 写入与读取 |
 | --- | --- | --- |
-| `decisions` | request_id 唯一，started_ms、duration_us、rev、site_id、route_id、method、media_type、client_tag、edge_ref、policy_hash、exception_set_hash、模式、检查结果、动作、返回码 | 每个保留的 HTTP 请求一行。客户端标识和可信入口编号只存受控短期摘要。按时间、站点、版本路由和拒绝建议建立索引。握手失败只记连接诊断 |
+| `decisions` | request_id 唯一，started_ms、duration_us、rev、site_id、route_id、method、media_type、client_tag、edge_ref、policy_hash、exception_set_hash、模式、检查结果、动作、返回码 | 每个保留的 HTTP 请求一行。`client_tag` 是原有的短期带密钥摘要，`edge_ref` 保存带 `ip1:` 标记的加密来源 IP。旧记录可为空。按时间、站点、版本路由和拒绝建议建立索引。握手失败只记连接诊断 |
 | `findings` | `(request_id,ordinal)`，category、reason_code、rule_id、phase、field_source、field_alias | 一个决策可以有多条原因，随父行删除。仅记录受控原因，评分汇总放在 decisions.interrupt_rule，不作为内容原因。按 rule_id 反查 |
 | `decision_grants` | `(request_id,grant_id)`，effect | 记录 selected 或可证实的 applied。请求明细清理时级联删除。通过 grant_id 逻辑定位配置库历史授权 |
 | `minute_stats` | `(minute_ms,writer_id,rev,site_id,route_id,policy_hash)`，sample_no 与计数器 | 所有 HTTP 请求在内存聚合，按分钟分桶。未归属的维度用预留空串。按站点和时间查。请求明细不参与二次累加 |
@@ -178,6 +178,8 @@ erDiagram
 | 检测通过，回源等待超时 | 任意 / allow | forward / timeout | 504 | NULL | 504 |
 
 `coverage` 分 not_run、partial、complete。只有完整判定才能形成 allow 或 deny。`hard_check` 记录必要检查，`rate_result` 单独记录 off、within、would_limit、limited 或 not_run。`stage` 记录检查终止阶段。源站转发出错由 outcome 表示。连接中途断开保留已发出的状态，未发送则为空。评分不可得时用 NULL。
+
+**事件来源**　事件库 v3 沿用可空的 `edge_ref` 字段。后台写入时对已校验的 IPv4 或 IPv6 地址使用 AES-256-GCM 加密，随机数随密文保存，附加认证数据绑定站点 ID 与请求编号。专用密钥 `event-ip.key` 保存在实例密钥目录。旧记录、密钥不可用或认证失败时不返回 IP，仍可查看事件中的脱敏标识。普通放行请求只进入汇总时不保存地址。
 
 **落库与幂等**　请求线程先对全部请求计数，只有需保留的脱敏明细进入有界队列。后台单写者在一个事件事务内写 decisions 和子表。按 request_id 去重，重复批次验证原结果一致后跳过整组，冲突报警。聚合线程按进程启动生成 writer_id，提交同一桶的累积值。用更大的 sample_no 覆盖原快照，禁止重试时重复加总。完整检查数为 `total - partial - not_run`。would_limit 可与其他动作重叠。业务样本误拦率与已复核误报占比使用[各自的分母](02-business.md#metrics)。
 

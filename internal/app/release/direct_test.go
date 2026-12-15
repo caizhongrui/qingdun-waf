@@ -50,7 +50,7 @@ func TestDirectTLSAndGrantLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	o := domain.Options{Bind: "127.0.0.1", Proxy: free(t), HTTPS: free(t), Admin: free(t)}
-	l := telemetry.New(db.Events)
+	l := telemetry.New(db)
 	defer l.Close()
 	srv := New(db, gateway.New(gateway.NewLimits(db, nil), l), o)
 	defer srv.Bindings.Close()
@@ -95,6 +95,9 @@ func TestDirectTLSAndGrantLifecycle(t *testing.T) {
 	const normal = `{"body":"java.lang.String"}`
 	apply(domain.Proposal{}, 0)
 	send(s.Host, "/docs", normal, 200)
+	if srv.Gate.LastInspection(s.Host) == 0 {
+		t.Fatal("direct HTTPS traffic missing from site verification")
+	}
 	s.Mode = "block"
 	apply(domain.Proposal{}, 0)
 	request := send(s.Host, "/docs", normal, 403)
@@ -105,6 +108,9 @@ func TestDirectTLSAndGrantLifecycle(t *testing.T) {
 		t.Fatalf("no events %v", err)
 	}
 	ev := events[0]
+	if ev.SourceIP != "127.0.0.1" {
+		t.Fatalf("direct source IP %q", ev.SourceIP)
+	}
 	if !slices.ContainsFunc(ev.Findings, func(f domain.Finding) bool { return f.Rule == "944130" && f.Field == "body" }) {
 		t.Fatalf("missing registered field %+v", ev.Findings)
 	}

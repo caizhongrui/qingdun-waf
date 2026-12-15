@@ -14,7 +14,7 @@ import sys
 import zipfile
 base = pathlib.Path(sys.argv[1])
 with zipfile.ZipFile(base / "fixture.zip", "w") as f:
-    f.writestr("qingdun/waf", '#!/bin/sh\ntest "$1" = docker-console && echo TEST-OK\n')
+    f.writestr("qingdun/waf", '#!/bin/sh\ncase "$1" in version) echo "轻盾 WAF v0.2-dev · test" ;; upgrade) test "$2" = --docker && test -s "$4" && echo UPGRADE-OK ;; docker-console) echo TEST-OK ;; esac\n')
     f.writestr("qingdun/artifacts/linux/waf", "")
     f.writestr("qingdun/compose.yaml", "")
 archive = (base / "fixture.zip").read_bytes()
@@ -73,6 +73,8 @@ sh "$work/docker.sh" >"$work/old"
 grep -q TEST-OK "$work/old"
 cmp "$root/.env" "$work/settings"
 test "$(cat "$root/.bundle-sha256")" = "$previous"
+scenario=range QD_UPGRADE=1 QD_GITHUB_PROXY=0 sh "$work/docker.sh" >"$work/update"
+grep -q UPGRADE-OK "$work/update"
 echo unknown >"$root/.bundle-sha256"
 if sh "$work/docker.sh" >"$work/unknown" 2>&1; then exit 1; fi
 grep -q '未覆盖' "$work/unknown"
@@ -81,4 +83,10 @@ mkdir "$HOME"
 scenario=timeout reject '已保留下载进度'
 scenario=range QD_GITHUB_PROXY=0 sh "$work/docker.sh" >"$work/ok"
 grep -q TEST-OK "$work/ok"
+export HOME="$work/offline"
+mkdir "$HOME"
+QD_BUNDLE="$fixture" QD_SETUP_ONLY=1 sh "$work/docker.sh" >"$work/offline-run"
+test -s "$HOME/.qingdun-docker/.bundle-sha256"
+test ! -e "$HOME/sources"
+if grep -q 'TEST-OK' "$work/offline-run"; then exit 1; fi
 echo 'Launcher download checks passed.'

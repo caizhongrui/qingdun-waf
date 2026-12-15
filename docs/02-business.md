@@ -147,7 +147,7 @@ flowchart TD
 
 **示例二，格式问题。** 评审中未写完整的 JSON 由配套解析保护规则 200002 给出 400。该错误不受规则观察影响。若无法确认是请求本身错误，例如引擎内部异常，同样不能回源，应报告检查故障。示例编号仅对评审所用组合有效，版本更换时必须验证分类清单。
 
-仅展示经验证的结构化评分，缺少时显示未知。来源 IP 采用短期带密钥摘要。禁止保存完整路径参数、查询串、正文、身份令牌、Cookie、密钥和原始匹配信息。事件、错误日志、导出与诊断包一并遵循 [OWASP 日志最小化建议](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude)。
+仅展示经验证的结构化评分，缺少时显示未知。同一请求的来源 IP 与限流计数使用同一个已校验地址。仅在保留安全事件明细时另存加密地址，保留原有短期带密钥摘要。管理员可按来源 IP 查询事件。旧数据仅显示脱敏标识，入口身份无效时不填入代理地址。禁止保存完整路径参数、查询串、正文、身份令牌、Cookie、密钥和原始匹配信息。事件、错误日志、导出与诊断包一并遵循 [OWASP 日志最小化建议](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude)。
 
 <a id="exceptions"></a>
 ## 5. 从误报复核到例外失效

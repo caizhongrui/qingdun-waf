@@ -144,6 +144,12 @@ func readFile(path string) (string, error) {
 // Follow main-level module includes and includes under http. Resolve relative to the main
 // configuration prefix, the same way Nginx resolves include directives.
 func discover(path, host string) (layout, error) {
+	return discoverWithPanel(path, host, "")
+}
+
+// Only the host connector can opt into the fixed Baota vhost directory.
+// Keep the normal include boundary for every other Nginx installation.
+func discoverWithPanel(path, host, panel string) (layout, error) {
 	l := layout{files: map[string]string{}}
 	path, err := filepath.Abs(path)
 	if err != nil {
@@ -235,7 +241,8 @@ func discover(path, host string) (layout, error) {
 				if e != nil {
 					return l, e
 				}
-				if !strings.HasPrefix(filepath.Clean(real), filepath.Clean(base)+string(os.PathSeparator)) {
+				insidePanel := panel != "" && filepath.Dir(real) == panel && item == real && filepath.Ext(real) == ".conf"
+				if !insidePanel && !strings.HasPrefix(filepath.Clean(real), filepath.Clean(base)+string(os.PathSeparator)) {
 					return l, errors.New("站点链接指向配置目录之外，请手动检查")
 				}
 				sub, e := read(real)
@@ -254,6 +261,14 @@ func discover(path, host string) (layout, error) {
 			if !validSite.MatchString(site) || host != "" && site != host {
 				continue
 			}
+			if panel != "" {
+				if filepath.Dir(srv.file) != panel {
+					return l, errors.New("站点不在宝塔虚拟主机目录，请确认实际接入的 Nginx")
+				}
+				if err := checkPanelIncludes(srv, panel, base, l.files); err != nil {
+					return l, err
+				}
+			}
 			var root *block
 			var more []*block
 			simple, proxied := true, false
@@ -262,17 +277,29 @@ func discover(path, host string) (layout, error) {
 				if len(targets) > 0 {
 					proxied = true
 				}
-				if len(loc.words) != 2 || !strings.HasPrefix(loc.words[1], "/") || len(targets) != 1 || len(loc.named("location")) != 0 {
+				words := loc.words[1:]
+				if panel != "" {
+					if len(words) == 2 && words[0] == "^~" {
+						words = words[1:]
+					}
+					// Leave certificate challenges and file-denial rules untouched.
+					if len(targets) == 0 && len(loc.named("location")) == 0 && len(loc.named("include")) == 0 && !hasUpstream(loc) &&
+						(len(loc.named("return")) != 0 || len(loc.named("deny")) != 0 ||
+							len(words) == 1 && (words[0] == "/.well-known" || strings.HasPrefix(words[0], "/.well-known/"))) {
+						continue
+					}
+				}
+				if len(words) != 1 || !strings.HasPrefix(words[0], "/") || len(targets) != 1 || len(loc.named("location")) != 0 {
 					simple = false
 					continue
 				}
-				if loc.words[1] == "/" {
+				if words[0] == "/" {
 					root = loc
 				} else {
 					more = append(more, loc)
 				}
 			}
-			if proxied {
+			if proxied || panel != "" {
 				candidates++
 			}
 			if simple && root != nil {

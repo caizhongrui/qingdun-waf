@@ -19,6 +19,9 @@ var src string
 //go:embed live.js
 var live string
 
+//go:embed workflows.js
+var workflows string
+
 //go:embed login.html
 var loginTemplate string
 
@@ -50,7 +53,7 @@ var render = sync.OnceValues(func() (string, string) {
 	if !ok {
 		panic("missing console scripts")
 	}
-	page := a + "\n" + live + "\n</script>"
+	page := a + "\n" + live + "\n" + workflows + "\n</script>"
 	for _, change := range [][2]string{
 		{"eventOf(c.event)", "caseEvent(c)"},
 		{"const ruleName=id=>ruleInfo[id]?ruleInfo[id].title+' · '+id:id;", "const ruleName=id=>ruleInfo[id]?ruleInfo[id].title+' · '+id:id?.startsWith('U')?esc(nameFor(id)):esc(id||'其他检查');"},
@@ -82,7 +85,7 @@ var render = sync.OnceValues(func() (string, string) {
 		{"['941100','942100'].includes(e.rule)", "['941100','942100','944130'].includes(e.rule)"},
 		{"if(k==='bot'||k==='cc'&&s.kind!=='JSON API')", "if(k==='bot')"},
 		{"按示例事件的主规则计数", "按近期事件的主规则计数"},
-		{"仅展示脱敏事件样本", "仅展示脱敏事件"},
+		{"仅展示脱敏事件样本", "仅展示最近 200 条安全事件。来源 IP 与限流使用同一地址，早期事件可能仅有脱敏标识"},
 		{"输入样本，留空表示未提供", "输入脱敏样本，留空表示未提供"},
 		{"${v-.55} ${100.55-v}", "${Math.max(0,v-.55)} ${100.55-v}"},
 		{"path+=` C${x+(u-a[0])/6},${y+(v-a[1])/6} ${u-(b[0]-x)/6},${v-(b[1]-y)/6} ${u},${v}`", "path+=` L${u},${v}`"},

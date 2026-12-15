@@ -14,7 +14,7 @@ curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh
 
 **Windows x64** 启动 Docker Desktop 并切换到 Linux 容器。[下载 qingdun-docker.cmd](https://caizhongrui.github.io/qingdun-waf/qingdun-docker.cmd)，双击运行。可查看[启动器源码](../website/qingdun-docker.cmd)。
 
-1. 启动器校验 v0.2-dev.1 发行包的 SHA-256，解压到用户主目录下的 `.qingdun-docker`，使用包内程序在本地构建镜像。无需克隆仓库、安装 Go 或登录镜像仓库。
+1. 启动器校验对应版本发行包的 SHA-256，解压到用户主目录下的 `.qingdun-docker`，使用包内程序在本地构建镜像。无需克隆仓库、安装 Go 或登录镜像仓库。
 2. 打开终端显示的控制台地址，输入 5 分钟内有效的登录码。远程访问时把回环地址换成服务器地址，保留实际端口。
 3. 在「站点管理 → 接入站点」选择已有反向代理。接入 Docker Nginx 时保持启动窗口打开，在页面核对容器和配置后再确认接入。关闭窗口后容器继续运行。需要再次管理 Nginx 时，用相同账号重新运行启动器。
 
@@ -38,6 +38,10 @@ docker exec -it qingdun-docker-waf-1 waf console
 例如，管理端口映射为 `0.0.0.0:19091->19091/tcp` 时，在服务器本机打开 `http://127.0.0.1:19091/`。从其他设备访问时请使用服务器地址和端口 `19091`。启用管理 HTTPS 后使用配置的域名和 `https://`。检测端口 `9080` 不用于登录。
 
 **管理已部署实例**　项目名为 `qingdun-docker`，数据卷为 `qingdun-docker_data`，默认网络为 `qingdun-docker-apps`。在 `~/.qingdun-docker`（Windows 为 `%USERPROFILE%\.qingdun-docker`）中执行 `docker compose ps` 查看状态、`docker compose stop` 停止、`docker compose start` 恢复。也可直接在该目录运行 `./waf docker-console`（Windows 为 `.\waf.exe docker-console`）重新打开接入窗口。
+
+**升级官网一键部署**　使用原账号，在轻盾运行时重新打开支持升级的新版官网启动器。检测到安装包变化后选择升级，或使用 `QD_UPGRADE=1` 免去确认。升级会短暂重启轻盾，保留管理端口、站点、应用网络和数据卷。升级时只切换轻盾容器和对应的宿主机程序，不改动业务容器或 Nginx。停服后的数据卷归档和原程序保存在安装目录的 `.qingdun-backup-*` 中。若发现自定义挂载、额外网络或容器与 Compose 配置不一致，停止自动切换。
+
+从 v0.2-dev.2 开始，Linux 和 Mac 上可用原账号执行 `~/.qingdun-docker/waf upgrade --docker` 检查并安装官网兼容新版。需要在固定维护窗口升级时，可以将该命令加入宿主机的定时任务。Windows 请重新运行新版官网的 `qingdun-docker.cmd`。Docker 容器内不会安装主机定时任务。请勿把 Docker 套接字挂载进轻盾容器。
 
 **已有部署**　请沿用原部署目录和项目名。一键部署不会把其他项目的数据迁移过来。要由轻盾直接接收 HTTPS，请使用下方源码或分平台 Docker 包的部署方式。下载受限时，可完整解压统一离线包后启动。
 
@@ -77,6 +81,8 @@ curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | QD_GITHUB_PROXY
 Windows 在启动器所在目录打开命令提示符，执行 `set "QD_GITHUB_PROXY=1"` 再运行 `qingdun-docker.cmd` 即可跳过询问并启用加速。执行 `set "QD_GITHUB_PROXY="` 恢复默认行为。
 
 ## 已有反向代理
+
+若访问域名由宿主机的宝塔 Nginx 转发，请选择[宝塔 Nginx 自动接入](11-nginx.md#宝塔-nginx-自动接入)，即使后端应用在 Docker 中也不必填写应用地址。只有负责访客请求的 Nginx 本身在容器中时才选择「Docker 容器」。从 v0.2-dev.3 起，使用 root 账号在带 systemd 的宝塔服务器执行一键安装或升级，选 `y` 启用宝塔助手。此后无需保留窗口。远程 HTTP 支持自动识别和保存站点，按页面提示在宝塔终端确认，或使用 HTTPS 在网页确认。
 
 [统一免安装包](12-proxies.md) 的 `compose.yaml` 已保留原有 80 和 443。在 Docker 宿主机完整解压，打开「启动 Docker 轻盾」（Windows 选 `.cmd`，Mac 选 `.command`，Linux 选 `.sh`）。启动程序会启动或连接本项目的轻盾容器，显示控制台地址及登录码。接入过程中保留窗口。使用已有的 Nginx 容器时，按[页面接入向导](11-nginx.md#已有-docker-nginx)选择容器和可信网络即可，可跳过下方的手动网络配置与启动命令。支持 Nginx、OpenResty、Traefik、HAProxy 和 Envoy。其他容器不能用本机的回环地址连接轻盾。请配置独立的可信网络。
 

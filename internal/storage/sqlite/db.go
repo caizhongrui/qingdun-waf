@@ -51,6 +51,11 @@ func Open(dir string) (*DB, error) {
 	}
 	return &DB{cfg, ev, keys}, nil
 }
+func Schema() string {
+	cfg, _ := migrations.ReadDir("migrations/config")
+	ev, _ := migrations.ReadDir("migrations/events")
+	return fmt.Sprintf("%d/%d", len(cfg), len(ev))
+}
 func openDB(dir, name string, id int) (*sql.DB, error) {
 	path, err := filepath.Abs(filepath.Join(dir, name+".db"))
 	if err != nil {
@@ -152,6 +157,7 @@ type Change struct {
 	Base        int64           `json:"baseRev"`
 	Epoch       int64           `json:"authEpoch"`
 	Source      int64           `json:"sourceRev,omitempty"`
+	RemoveSite  string          `json:"removeSite,omitempty"`
 	Document    domain.Document `json:"document"`
 	Label       string          `json:"label"`
 	Reason      string          `json:"reason"`
@@ -256,6 +262,10 @@ func (d *DB) Seal(c Change, key string, opts domain.Options) error {
 			}
 		}
 	}
+	// End bans in the same transaction as the removal, including rollbacks
+	// that drop a site. A failed release must leave its bans untouched.
+	exec(`update bans set ended_ms=? where ended_ms=0 and until_ms>?
+		and not exists (select 1 from sites where rev=? and site_id=bans.site_id)`, now, now, rev)
 	epoch := recordGrants(exec, c, key, rev, now)
 	exec("insert into releases values(?,?,?,?,?)", rev, key, epoch, c.Check, now)
 	if err != nil {
@@ -331,7 +341,10 @@ func (d *DB) Import(cert, key []byte, host string) (string, error) {
 }
 
 func (d *DB) SaveBan(b domain.Ban) error {
-	_, err := d.Config.Exec("insert into bans values(?,?,?,?,?,?,?,?) on conflict(id) do update set ended_ms=max(ended_ms,excluded.ended_ms)", b.ID, b.Site, b.IP, b.Reason, b.Auto, b.Start, b.Until, b.Ended)
+	// An automatic ban may still be queued while the site is being removed.
+	_, err := d.Config.Exec(`insert into bans select ?,?,?,?,?,?,?,?
+		where exists (select 1 from sites join node_state on rev=target_rev where site_id=?)
+		on conflict(id) do update set ended_ms=max(ended_ms,excluded.ended_ms)`, b.ID, b.Site, b.IP, b.Reason, b.Auto, b.Start, b.Until, b.Ended, b.Site)
 	return err
 }
 func (d *DB) Bans() ([]domain.Ban, error) {

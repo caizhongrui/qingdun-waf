@@ -85,15 +85,23 @@ install_bundle() (
     umask 077
     tmp=$(mktemp -d "$HOME/.qingdun-install.XXXXXXXX") || fail '无法在用户目录创建临时文件。'
     partial="$HOME/.qingdun-$digest.zip.part"
-    downloading=yes
+    downloading=no
     trap cleanup EXIT
     trap 'exit 1' HUP INT TERM
     cd "$tmp"
-    printf '%s\n' '准备下载轻盾 v0.2-dev.1 免安装包（58.9 MiB）…'
-    [ ! -L "$partial" ] || fail '下载缓存不能是符号链接。'
-    if [ -f "$partial" ]; then mv "$partial" bundle.zip; fi
-    download_bundle
-    downloading=no
+    if [ -n "${QD_BUNDLE:-}" ]; then
+        case "$QD_BUNDLE" in /*) ;; *) fail '离线包请指定完整路径。' ;; esac
+        [ -f "$QD_BUNDLE" ] && [ ! -L "$QD_BUNDLE" ] || fail '请检查离线安装包。'
+        printf '%s\n' '正在校验本地离线包…'
+        cp "$QD_BUNDLE" bundle.zip
+    else
+        downloading=yes
+        printf '%s\n' '准备下载轻盾 v0.2-dev.1 免安装包（58.9 MiB）…'
+        [ ! -L "$partial" ] || fail '下载缓存不能是符号链接。'
+        if [ -f "$partial" ]; then mv "$partial" bundle.zip; fi
+        download_bundle
+        downloading=no
+    fi
     verify bundle.zip
     printf '%s\n' '校验通过，正在准备 Docker 文件…'
     if command -v unzip >/dev/null 2>&1; then
@@ -107,6 +115,11 @@ install_bundle() (
     fi
     chmod 700 qingdun
     chmod 755 qingdun/waf qingdun/artifacts/*/waf
+    if [ -f qingdun/artifacts/ca-certificates.crt ]; then chmod 644 qingdun/artifacts/ca-certificates.crt; fi
+    if [ "${1:-}" = upgrade ]; then
+        DOCKER_BUILDKIT=1 qingdun/waf upgrade --docker --bundle "$tmp/bundle.zip" --sha256 "$digest"
+        exit 0
+    fi
     printf '%s\n' 'COMPOSE_PROJECT_NAME=qingdun-docker' 'QD_NETWORK=qingdun-docker-apps' \
         'QD_IMAGE=qingdun-docker:0.2-dev.1' >qingdun/.env
     printf '%s\n' "$digest" >qingdun/.bundle-sha256
@@ -217,6 +230,7 @@ start_service() (
 )
 
 main() {
+    release='v0.2-dev.1'
     url='https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/qingdun-waf.zip'
     digest='9b21fcc7d56f58f35d4f84314b4c772aa632200b78b02dc5773062998e66c92e'
     bytes=61786178
@@ -240,20 +254,43 @@ main() {
     [ ! -L "$root" ] && [ -f "$root/.bundle-sha256" ] &&
         [ -f "$root/compose.yaml" ] && [ -f "$root/.env" ] && [ -x "$root/waf" ] ||
         fail "目录 $root 不属于当前版本或文件不完整，未覆盖已有文件。"
-    # Existing installations keep their own binaries, .env and named volume.
-    case "$(cat "$root/.bundle-sha256")" in
-        "$digest") ;;
-        b14d4cb9924104df47d9da71c0f39c6e85386f6f8f5e03a3bd636ad16fbb92b6)
-            printf '%s\n' '检测到 v0.2-dev，继续使用原安装，未升级。' ;;
-        *) fail "目录 $root 的版本无法识别，未覆盖已有文件。" ;;
-    esac
+    # A new release's verified executable can upgrade older launchers that
+    # predate the upgrade command. Never replace files just to reopen the UI.
+    installed=$(cat "$root/.bundle-sha256")
+    case "$installed" in ''|*[!0-9a-f]*) fail '无法识别安装记录，未覆盖已有文件。' ;; esac
+    [ "${#installed}" = 64 ] || fail '无法识别安装记录，未覆盖已有文件。'
+    if [ "$installed" != "$digest" ]; then
+        current=$("$root/waf" version) || fail '无法读取原程序版本。'
+        case "$current" in
+            "轻盾 WAF $release "*) ;;
+            *)
+                reply=${QD_UPGRADE:-}
+                if [ -z "$reply" ] && [ -t 2 ] && ( : </dev/tty ) 2>/dev/null; then
+                    printf '%s\n' "$current" >&2
+                    printf '官网版本 %s。是否原地升级？将短暂重启轻盾，保留端口和数据。[y/N] ' "$release" >&2
+                    IFS= read -r reply </dev/tty || reply=n
+                fi
+                case "$reply" in
+                    1|[Yy]|[Yy][Ee][Ss]|是) install_bundle upgrade ;;
+                    *) printf '%s\n' '沿用原安装，未升级。' ;;
+                esac ;;
+        esac
+    fi
     cd "$root"
     export COMPOSE_FILE="$root/compose.yaml" COMPOSE_PROJECT_NAME=qingdun-docker
     printf '%s\n' "部署目录 $root" '管理端口请仅允许可信设备访问。原有 80 和 443 保持不变。'
     unset QD_GITHUB_PROXY
     start_service
     unset QD_ADMIN_PORT QD_CHECK_PORT
+    if [ "$(uname -s)" = Linux ] && [ -x /www/server/nginx/sbin/nginx ] && [ -d /www/server/panel/vhost/nginx ]; then
+        if [ "$(cat "$root/.bundle-sha256")" = "$digest" ]; then
+            ./waf panel-helper --setup --docker || printf '%s\n' '宝塔助手未启用，轻盾仍在运行。请检查权限和 systemd。' >&2
+        else
+            printf '%s\n' '检测到宝塔。请更新到本次发行版后再启用自动检测。' >&2
+        fi
+    fi
     printf '%s\n' '以后获取新登录码，在这台服务器的任意目录执行以下命令即可。' 'docker exec -it qingdun-docker-waf-1 waf console'
+    if [ "${QD_SETUP_ONLY:-}" = 1 ]; then return 0; fi
     exec ./waf docker-console
 }
 

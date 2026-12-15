@@ -53,6 +53,10 @@ h1{font-size:28px;font-weight:680;line-height:1.4;letter-spacing:.3px}
 .terminal .prompt{width:19px;color:#4d6da4;stroke-width:2}
 code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:14px;font-weight:500;color:#21385c}
 .terminal code{font-size:14px;line-height:1.45;user-select:all;white-space:normal;overflow-wrap:anywhere}
+[data-docker=on] .terminal{padding-block:10px}
+[data-docker=on] .terminal code{font-size:13px;line-height:1.6;text-wrap:balance}
+#command span,#helpCommand span,#dockerHelp code{white-space:nowrap}
+[data-docker=on] #hostHelp,[data-docker=off] #dockerHelp{display:none}
 #copy{margin-left:auto;flex-shrink:0;font-size:13px;min-height:42px;gap:5px}
 #copy .icon{width:15px;height:15px}
 #copy.success{color:#087e66}
@@ -107,7 +111,8 @@ dialog h2{font-size:21px}
 dialog .row{margin-bottom:22px}
 dialog h3{font-size:15px;margin:18px 0 6px;font-weight:600}
 dialog p{line-height:1.85;color:#556786}
-dialog code{font-size:13px;background:#f1f5fc;padding:3px 6px;white-space:nowrap;border-radius:4px}
+dialog code{font-size:13px;background:#f1f5fc;padding:3px 6px;overflow-wrap:anywhere;border-radius:4px}
+#helpCommand{display:block;padding:10px 12px;margin:8px 0;user-select:all;line-height:1.6}
 #close{color:#536789;width:32px;height:32px;margin-right:-5px;border-radius:6px}
 #close:hover{background:#edf4ff}
 @media(max-width:1100px){
@@ -143,7 +148,7 @@ dialog code{font-size:13px;background:#f1f5fc;padding:3px 6px;white-space:nowrap
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
-<body data-password="off">
+<body data-password="off" data-docker="off">
 <header>
  <div class="brand">
   <svg class="mark" viewBox="0 0 36 39" fill="none" aria-hidden="true">
@@ -170,7 +175,7 @@ dialog code{font-size:13px;background:#f1f5fc;padding:3px 6px;white-space:nowrap
    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m8 12 3 3 5-6"/></svg>
    密码已保存，请使用新密码登录。
   </div>
-  <div class="terminal" id="commandRow" title="请在 WAF 服务器的程序目录中运行">
+  <div class="terminal" id="commandRow">
    <svg class="icon prompt" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 7 7-7 7m9 0h7"/></svg>
    <code id="command">./waf console</code>
    <button id="copy" type="button" aria-label="复制终端命令">
@@ -210,7 +215,7 @@ dialog code{font-size:13px;background:#f1f5fc;padding:3px 6px;white-space:nowrap
    </button>
   </form>
   <div class="secondary">
-   <p id="firstTime">首次登录后，可在右上角的账号菜单中设置密码。</p>
+   <p id="firstTime">登录后可在右上角的账号菜单设置密码。</p>
    <button type="button" id="alternative" hidden>
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>
     <span></span>
@@ -228,7 +233,13 @@ dialog code{font-size:13px;background:#f1f5fc;padding:3px 6px;white-space:nowrap
   <button id="close" type="button" aria-label="关闭登录帮助" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
  </div>
  <h3>在哪里获取登录码？</h3>
- <p>在 WAF 服务器上查看轻盾的启动窗口，或在程序所在目录运行 <code>./waf console</code>。<span id="hostHelp">如果启动时指定了 <code>-data</code>，请在命令末尾加上相同的参数和目录。使用系统服务时，请按安装说明获取登录码。</span></p>
+ <p id="helpIntro"></p>
+ <code id="helpCommand"></code>
+ <p id="hostHelp">如果启动时指定了 <code>-data</code>，请在命令末尾加上相同的参数和目录。使用系统服务时，请按安装说明获取登录码。</p>
+ <div id="dockerHelp">
+  <h3>找不到容器怎么办？</h3>
+  <p>运行 <code>docker ps</code>，按管理端口 <code id="adminPort"></code> 找到轻盾。把命令中的 <code>qingdun-docker-waf-1</code> 换成实际容器名或 ID。</p>
+ </div>
  <h3>登录码失效了怎么办？</h3>
  <p>每个登录码只能使用一次，5 分钟内有效。重新运行命令后，请使用最新的登录码。</p>
  <h3 id="passwordHelpTitle">如何设置登录密码？</h3>
@@ -240,6 +251,12 @@ const get=id=>document.getElementById(id)
 if(location.protocol==='https:')get('transport').textContent='已使用 HTTPS 加密连接'
 else if(location.protocol==='http:'&&!window.isSecureContext)get('transport').textContent='当前使用 HTTP，请仅在可信网络登录'
 const hasPassword=document.body.dataset.password==='on'
+const docker=document.body.dataset.docker==='on'
+const instruction=docker?'在 Docker 服务器的任意目录执行，获取登录码。':'在服务器的轻盾程序目录中执行，获取登录码。'
+get('commandRow').title=instruction
+get('helpIntro').textContent='首次启动时，窗口会显示登录码。'+(docker?'官网一键部署后，在服务器任意目录运行以下命令获取新码。':'需要新码时，在服务器的轻盾程序目录中运行以下命令。')
+get('helpCommand').replaceChildren(...Array.from(get('command').childNodes,node=>node.cloneNode(true)))
+get('adminPort').textContent=location.port||(location.protocol==='https:'?'443':'80')
 const submit=document.querySelector('#login button[type="submit"]')
 let active,copyTimeout
 function clearError(){
@@ -266,7 +283,7 @@ function switchMethod(password){
  get('notice').hidden=true
  get('copyStatus').textContent=''
  get('firstTime').hidden=hasPassword
- get('help').textContent=password?'忘记密码时，可使用一次性登录码登录。':'在 WAF 服务器上运行下方命令获取登录码。'
+ get('help').textContent=password?'忘记密码时，可使用一次性登录码登录。':instruction
  get('alternative').hidden=!hasPassword
  get('alternative').querySelector('span').textContent=password?'使用一次性登录码':'使用密码登录'
  visible(false)
@@ -292,7 +309,13 @@ get('copy').onclick=async()=>{
  button.querySelector('span').textContent='复制'
  get('copyStatus').textContent=''
  try{
-  await navigator.clipboard.writeText(command.textContent)
+  if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(command.textContent)
+  else{
+   const selection=window.getSelection()
+   selection.selectAllChildren(command)
+   if(!document.execCommand('copy'))throw new Error()
+   selection.removeAllRanges()
+  }
   button.classList.add('success')
   button.querySelector('span').textContent='已复制'
   copyTimeout=setTimeout(()=>{
@@ -321,7 +344,7 @@ get('login').onsubmit=async event=>{
   const response=await fetch('/api/v1/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({[active.id]:value})})
   if(response.ok){location.replace('/');return}
   fail((await response.json()).error||'登录失败，请重试。')
- }catch{fail('服务不可用，请重新运行 waf console。')}
+ }catch{fail('无法连接控制台，请检查网络和服务状态后重试。')}
  finally{
   get('alternative').disabled=submit.disabled=active.readOnly=false
   submit.removeAttribute('aria-busy')

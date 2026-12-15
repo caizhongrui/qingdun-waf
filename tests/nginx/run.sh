@@ -2,7 +2,7 @@
 # Disposable integration test. Only the Nginx container owns the network namespace.
 set -eu
 cd "$(dirname "$0")/../.."
-export QD_IMAGE="${QD_IMAGE:-qingdun-waf:0.2-dev}"
+export QD_IMAGE="${QD_IMAGE:-qingdun-waf:0.2-dev.1}"
 docker image inspect "$QD_IMAGE" >/dev/null
 work=$(mktemp -d /tmp/qd-nginx.XXXXXXXX)
 id=$(basename "$work" | tr '[:upper:]' '[:lower:]')

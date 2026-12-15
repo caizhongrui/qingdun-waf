@@ -26,13 +26,19 @@ var loginTemplate string
 var loginIllustration []byte
 
 // Serve the same offline illustration as the HTML preview, with no subrequests.
-var login = func() string {
+func loginPage(docker bool) string {
 	page := strings.Replace(loginTemplate, `src="login-art.svg"`, `src="data:image/svg+xml;base64,`+base64.StdEncoding.EncodeToString(loginIllustration)+`"`, 1)
-	if runtime.GOOS == "windows" {
+	if docker {
+		page = strings.Replace(page, `data-docker="off"`, `data-docker="on"`, 1)
+		page = strings.Replace(page, "./waf console", "docker exec -it <span>qingdun-docker-waf-1</span> waf console", 1)
+	} else if runtime.GOOS == "windows" {
 		page = strings.ReplaceAll(page, `./waf console`, `.\waf.exe console`)
 	}
 	return page
-}()
+}
+
+var login = loginPage(false)
+var dockerLogin = loginPage(true)
 
 var render = sync.OnceValues(func() (string, string) {
 	const prefix = "\nreset();\n"
@@ -98,14 +104,6 @@ var render = sync.OnceValues(func() (string, string) {
 	return page + tail, "default-src 'none'; script-src 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; worker-src blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 })
 
-var dockerLogin = func() string {
-	page := strings.ReplaceAll(login, "./waf console", "docker compose exec waf waf console")
-	page = strings.ReplaceAll(page, "在 WAF 服务器上运行下方命令获取登录码。", "在轻盾的 Compose 目录运行下方命令。")
-	page = strings.ReplaceAll(page, `id="hostHelp"`, `id="hostHelp" hidden`)
-	page = strings.ReplaceAll(page, "请在 WAF 服务器的程序目录中运行", "请在轻盾的 Compose 目录中运行")
-	return strings.ReplaceAll(page, "在 WAF 服务器上查看轻盾的启动窗口，或在程序所在目录运行", "在服务器上进入轻盾的 Compose 目录，运行")
-}()
-
 func Page(w http.ResponseWriter, authenticated, passwordSet, docker bool) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if !authenticated {
@@ -114,7 +112,7 @@ func Page(w http.ResponseWriter, authenticated, passwordSet, docker bool) {
 			page = dockerLogin
 		}
 		if passwordSet {
-			page = strings.Replace(login, `data-password="off"`, `data-password="on"`, 1)
+			page = strings.Replace(page, `data-password="off"`, `data-password="on"`, 1)
 		}
 		io.WriteString(w, page)
 		return

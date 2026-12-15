@@ -63,7 +63,7 @@ func (a *Admin) login(w http.ResponseWriter, r *http.Request) {
 		a.resetUntil = time.Time{}
 	} else {
 		if !time.Now().Before(a.until) || !equal(a.code, req.Code) {
-			fieldError(w, 401, "code", "登录码无效或已过期，请重新运行 waf console。")
+			fieldError(w, 401, "code", "登录码无效或已过期，请重新运行上方命令，输入最新的登录码。")
 			return
 		}
 		// An operator who proved local access may reset a forgotten password for
@@ -146,7 +146,7 @@ func (a *Admin) changePassword(w http.ResponseWriter, r *http.Request, token str
 	action := "设置登录密码"
 	if req.Reset {
 		if !enabled || !time.Now().Before(a.resetUntil) {
-			bad(w, 403, "重置授权已失效。请在终端运行 waf console，使用新登录码重新登录。")
+			bad(w, 403, "重置授权已失效。请退出后选择「使用一次性登录码」，按登录页提示获取新码并重新登录。")
 			return
 		}
 		action = "通过一次性登录码重置密码"

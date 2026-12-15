@@ -84,7 +84,7 @@ def build(platform, arch, folder):
     for path in (ROOT / "packaging" / platform).iterdir():
         if path.suffix in (".sh", ".service", ".ps1"):
             shutil.copy2(path, folder)
-    name = "qingdun-waf-v0.2-dev-" + platform + "-" + arch
+    name = "qingdun-waf-v0.2-dev.1-" + platform + "-" + arch
     if platform == "windows":
         archive = PLATFORMS / (name + ".zip")
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
@@ -107,7 +107,7 @@ def build(platform, arch, folder):
 
 def docker_bundle(staging):
     """Ship both Linux architectures and a scratch-only Dockerfile for offline use."""
-    name = "qingdun-waf-v0.2-dev-docker"
+    name = "qingdun-waf-v0.2-dev.1-docker"
     folder = staging / name
     artifacts = folder / "artifacts"
     (artifacts / "data" / "qingdun").mkdir(mode=0o700, parents=True)
@@ -147,7 +147,7 @@ def docker_bundle(staging):
 
 def portable(staging):
     """One offline download. Native Linux and Docker share the same Go binaries."""
-    src = staging / "qingdun-waf-v0.2-dev-docker"
+    src = staging / "qingdun-waf-v0.2-dev.1-docker"
     archive = DIST / "qingdun-waf.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
         for item in sorted((src / "artifacts").rglob("*")):

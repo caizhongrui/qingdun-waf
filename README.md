@@ -1,13 +1,13 @@
 # 轻盾 WAF
 
-[项目官网](https://caizhongrui.github.io/qingdun-waf/) · [Docker 一键部署](https://caizhongrui.github.io/qingdun-waf/#docker-deploy) · [English](README.en.md) · [下载免安装包](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip) · [版本说明](https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev) · [使用手册](docs/09-development.md) · [Apache-2.0](LICENSE)
+[项目官网](https://caizhongrui.github.io/qingdun-waf/) · [Docker 一键部署](https://caizhongrui.github.io/qingdun-waf/#docker-deploy) · [English](README.en.md) · [下载免安装包](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/qingdun-waf.zip) · [版本说明](https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev.1) · [使用手册](docs/09-development.md) · [Apache-2.0](LICENSE)
 
 轻盾是一款面向网站和 HTTP/JSON API 的自托管 Web 应用防火墙。你可以保留已有反向代理，在同一个控制台为每个站点选择规则、测试匹配条件、处理误报和回滚配置。
 
 核心使用 Go、[Coraza](https://github.com/corazawaf/coraza) 和 [OWASP CRS](https://github.com/coreruleset/coreruleset)。管理界面和规则随程序提供，数据存入本机 SQLite，无需单独部署数据库。
 
 > [!IMPORTANT]
-> **v0.2-dev 是预发布版本。** 请先在隔离环境试用。默认管理端口 `9090` 监听所有网卡，首次启动前请限制网络访问。远程管理请配置 [HTTPS 和访问白名单](docs/09-development.md#远程管理和控制台白名单)。不要将检测端口 `9080` 暴露到公网。
+> **v0.2-dev.1 是预发布版本。** 请先在隔离环境试用。默认管理端口 `9090` 监听所有网卡，首次启动前请限制网络访问。远程管理请配置 [HTTPS 和访问白名单](docs/09-development.md#远程管理和控制台白名单)。不要将检测端口 `9080` 暴露到公网。
 
 ## Docker 一键部署
 
@@ -21,7 +21,17 @@ curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh
 
 Windows x64 使用 Docker Desktop，[下载启动器](https://caizhongrui.github.io/qingdun-waf/qingdun-docker.cmd)后双击运行。启动器自动下载并校验免安装包，在本机构建镜像和启动容器。
 
-**端口被占用时**，回车尝试建议端口或输入新端口，启动成功后自动保存。也可以把命令末尾的 `| sh` 改为 `| QD_ADMIN_PORT=19090 sh`。[查看端口设置](docs/10-docker.md#端口设置)。打开终端显示的控制台地址，输入登录码。接入 Docker Nginx 时保留终端窗口。
+**端口被占用时**，回车尝试建议端口或输入新端口，启动成功后自动保存。也可以把命令末尾的 `| sh` 改为 `| QD_ADMIN_PORT=19090 sh`。[查看端口设置](docs/10-docker.md#端口设置)。
+
+**登录控制台**　打开启动窗口显示的地址，输入一次性登录码。远程访问时将 `127.0.0.1` 换成服务器 IP，保留实际管理端口。接入 Docker Nginx 时保留终端窗口。
+
+**获取新登录码**　官网一键部署后，可在 Docker 服务器的任意目录执行以下命令。新码 5 分钟内有效，只能使用一次。
+
+```sh
+docker exec -it qingdun-docker-waf-1 waf console
+```
+
+如果容器名不同，用 `docker ps` 查看轻盾容器的名称或 ID，再替换命令中的 `qingdun-docker-waf-1`。[登录常见问题](docs/10-docker.md#获取登录码)
 
 此方式用于已有反向代理，保留 80 和 443。重复启动沿用同一项目和数据卷。已使用其他方式部署的实例不会自动迁移。参见[端口、持久化与离线部署](docs/10-docker.md)。
 
@@ -37,7 +47,7 @@ Windows x64 使用 Docker Desktop，[下载启动器](https://caizhongrui.github
 
 ## 快速开始
 
-下载并完整解压 [qingdun-waf.zip](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip)，保留 `artifacts` 目录。可用 [SHA256SUMS](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/SHA256SUMS) 核对文件完整性。
+下载并完整解压 [qingdun-waf.zip](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/qingdun-waf.zip)，保留 `artifacts` 目录。可用 [SHA256SUMS](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/SHA256SUMS) 核对文件完整性。
 
 | 运行环境 | 启动方式 |
 | --- | --- |
@@ -46,7 +56,7 @@ Windows x64 使用 Docker Desktop，[下载启动器](https://caizhongrui.github
 | macOS Apple 芯片 | 双击「打开轻盾.command」 |
 | [Docker](docs/10-docker.md) | 在 Docker 宿主机打开「启动 Docker 轻盾」，Windows 选 `.cmd`，macOS 选 `.command`，Linux 选 `.sh` |
 
-1. 保留启动窗口，打开 [本机控制台](http://127.0.0.1:9090/)，输入窗口中显示的 5 分钟有效一次性登录码。可在「系统管理 → 账号与密码」设置密码。
+1. 保留启动窗口，打开窗口显示的控制台地址（本机默认 `http://127.0.0.1:9090/`），输入一次性登录码。可在「系统管理 → 账号与密码」设置密码。
 2. 进入「站点管理 → 接入站点」，填写访客使用的域名，选择接入方式和要启用的规则。
 3. 发布后用正常的登录、表单提交和 API 请求核对事件。新站点的规则默认只记录，确认没有误报后再开启拦截。请求格式检查、容量限制和独立限流仍可能拒绝请求。
 

@@ -1,6 +1,6 @@
 # Qingdun WAF
 
-[Website (Chinese)](https://caizhongrui.github.io/qingdun-waf/) · [简体中文](README.md) · [Download v0.2-dev](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip) · [SHA-256](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/SHA256SUMS) · [Apache-2.0](LICENSE)
+[Website (Chinese)](https://caizhongrui.github.io/qingdun-waf/) · [简体中文](README.md) · [Download v0.2-dev.1](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/qingdun-waf.zip) · [SHA-256](https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/SHA256SUMS) · [Apache-2.0](LICENSE)
 
 Qingdun is a self-hosted web application firewall for websites and HTTP/JSON APIs. It packages a Chinese-language console, [Coraza](https://github.com/corazawaf/coraza), [OWASP CRS](https://github.com/coreruleset/coreruleset) and SQLite into a Go program. Each site has its own rules, access controls and event history.
 
@@ -21,13 +21,21 @@ On Windows x64 with Docker Desktop, download and run the [Windows launcher](http
 
 If a port is busy, press Enter to try the suggested port or type another number. The launcher saves changes after a successful start. For unattended deployment, use `| QD_ADMIN_PORT=19090 QD_CHECK_PORT=19080 sh` to choose the console and loopback inspection ports. Open the URL printed in the terminal and enter the one-time code. Keep the terminal open while connecting Nginx containers. This mode preserves ports 80 and 443 for your existing proxy. Run it again to reconnect to the same deployment.
 
+**Get a new login code.** For a one-click Docker installation, run this from any directory on the Docker host. Only the latest code works. It expires after five minutes and can be used once.
+
+```sh
+docker exec -it qingdun-docker-waf-1 waf console
+```
+
+For a custom deployment, use `docker ps` to find the Qingdun container and substitute its name or ID. When connecting remotely, replace `127.0.0.1` with the server address and keep the configured console port.
+
 ![Qingdun site policy console](docs/implementation/policy.png)
 
 ## Getting started
 
-Extract the [portable archive](https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev) and keep the `artifacts` directory intact. To run a local-only console, use `./waf console -admin-bind 127.0.0.1` on Linux x86-64, Linux ARM64 or Apple silicon. On Windows x64, use `.\waf.exe console -admin-bind 127.0.0.1` in PowerShell.
+Extract the [portable archive](https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev.1) and keep the `artifacts` directory intact. To run a local-only console, use `./waf console -admin-bind 127.0.0.1` on Linux x86-64, Linux ARM64 or Apple silicon. On Windows x64, use `.\waf.exe console -admin-bind 127.0.0.1` in PowerShell.
 
-1. Open [the local console](http://127.0.0.1:9090/) and enter the one-time code printed in the terminal. The code expires after five minutes.
+1. Open the console URL printed in the terminal (default `http://127.0.0.1:9090/`) and enter the one-time code. The code expires after five minutes.
 2. Select **站点管理 → 接入站点** to add your test site. Choose a proxy integration or let Qingdun forward traffic. Review the proposed changes before applying them.
 3. Pick individual rules or groups, test custom conditions, and review events before enabling blocking. Invalid requests, resource limits and independent rate limits can still reject traffic in observation mode.
 

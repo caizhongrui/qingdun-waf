@@ -53,8 +53,8 @@ func (a *Admin) Issue() string {
 	a.until = time.Now().Add(5 * time.Minute)
 	a.code = domain.ID()
 	msg := "轻盾 WAF · " + consoleURL(a.Service.Options) + "\n一次性登录码（5 分钟内有效） " + a.code + "\n"
-	if a.Service.Options.AdminBind == "" {
-		msg += "远程访问请使用服务器 IP 和控制台端口。"
+	if a.Service.Options.AdminBind == "" && a.Service.Options.AdminHost == "" {
+		msg += fmt.Sprintf("远程访问时，将 127.0.0.1 换成服务器 IP，保留管理端口 %d。", a.Service.Options.Admin)
 	}
 	if a.Service.Options.AdminCert == "" {
 		msg += "当前为 HTTP，请在不可信网络访问前配置 HTTPS。"

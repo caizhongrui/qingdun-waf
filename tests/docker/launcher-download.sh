@@ -30,7 +30,7 @@ cat >"$work/bin/curl" <<'SH'
 set -eu
 case " $* " in *" -C - "*) ;; *) exit 99;; esac
 for url in "$@"; do :; done
-release=https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev/qingdun-waf.zip
+release=https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/qingdun-waf.zip
 echo "$url" >>"$HOME/sources"
 case "$scenario" in
     timeout) head -c 40 "$fixture" >bundle.zip; exit 28 ;;
@@ -64,6 +64,18 @@ if grep -v '^https://github.com/' "$HOME/sources"; then exit 1; fi
 scenario=recover QD_GITHUB_PROXY=1 sh "$work/docker.sh" >"$work/ok"
 test "$(cut -d/ -f3 "$HOME/sources" | paste -sd, -)" = 'gh-proxy.com,ghproxy.net,github.com'
 grep -q TEST-OK "$work/ok"
+grep -Fq 'docker exec -it qingdun-docker-waf-1 waf console' "$work/ok"
+root="$HOME/.qingdun-docker"
+previous=b14d4cb9924104df47d9da71c0f39c6e85386f6f8f5e03a3bd636ad16fbb92b6
+echo "$previous" >"$root/.bundle-sha256"
+cp "$root/.env" "$work/settings"
+sh "$work/docker.sh" >"$work/old"
+grep -q TEST-OK "$work/old"
+cmp "$root/.env" "$work/settings"
+test "$(cat "$root/.bundle-sha256")" = "$previous"
+echo unknown >"$root/.bundle-sha256"
+if sh "$work/docker.sh" >"$work/unknown" 2>&1; then exit 1; fi
+grep -q '未覆盖' "$work/unknown"
 export HOME="$work/other"
 mkdir "$HOME"
 scenario=timeout reject '已保留下载进度'

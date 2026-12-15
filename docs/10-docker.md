@@ -14,9 +14,28 @@ curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh
 
 **Windows x64** 启动 Docker Desktop 并切换到 Linux 容器。[下载 qingdun-docker.cmd](https://caizhongrui.github.io/qingdun-waf/qingdun-docker.cmd)，双击运行。可查看[启动器源码](../website/qingdun-docker.cmd)。
 
-1. 启动器校验 v0.2-dev 发行包的 SHA-256，解压到用户主目录下的 `.qingdun-docker`，使用包内程序在本地构建镜像。无需克隆仓库、安装 Go 或登录镜像仓库。
+1. 启动器校验 v0.2-dev.1 发行包的 SHA-256，解压到用户主目录下的 `.qingdun-docker`，使用包内程序在本地构建镜像。无需克隆仓库、安装 Go 或登录镜像仓库。
 2. 打开终端显示的控制台地址，输入 5 分钟内有效的登录码。远程访问时把回环地址换成服务器地址，保留实际端口。
-3. 在「站点管理 → 接入站点」选择已有反向代理。接入 Docker Nginx 时保持启动窗口打开，在页面核对容器和配置后再确认接入。关闭窗口后容器继续运行。需要新登录码或再次管理 Nginx 时，用相同账号重新运行启动器。
+3. 在「站点管理 → 接入站点」选择已有反向代理。接入 Docker Nginx 时保持启动窗口打开，在页面核对容器和配置后再确认接入。关闭窗口后容器继续运行。需要再次管理 Nginx 时，用相同账号重新运行启动器。
+
+### 获取登录码
+
+首次启动时直接使用窗口显示的登录码。**官网一键部署**后，如果关了窗口、登录码已过期或忘记密码，请在部署轻盾的服务器上打开终端，在任意目录执行
+
+```sh
+docker exec -it qingdun-docker-waf-1 waf console
+```
+
+只复制返回的登录码到登录页。设置过密码时先点「使用一次性登录码」。新码会让旧码失效，5 分钟内只能使用一次。获取新码不会重启服务。
+
+| 遇到的情况 | 处理方法 |
+| --- | --- |
+| 提示 `no configuration file provided: not found` | 当前目录没有 Compose 配置。直接运行上面的 `docker exec` 命令，不需要切换目录。 |
+| 提示 `No such container`，或从离线包、源码部署 | 在 Docker 服务器运行 `docker ps`，按管理端口找到轻盾容器，用它的名称或 ID 替换上面命令中的 `qingdun-docker-waf-1`。 |
+| 提示容器未运行 | 用 `docker ps -a` 查看状态。官网一键部署的实例可用原账号重新打开启动器。 |
+| 本机可访问，远程打不开 | 先看 `docker ps` 显示的管理端口映射，再核对服务器防火墙和云安全组入方向规则，来源仅允许可信 IP。 |
+
+例如，管理端口映射为 `0.0.0.0:19091->19091/tcp` 时，在服务器本机打开 `http://127.0.0.1:19091/`。从其他设备访问时请使用服务器地址和端口 `19091`。启用管理 HTTPS 后使用配置的域名和 `https://`。检测端口 `9080` 不用于登录。
 
 **管理已部署实例**　项目名为 `qingdun-docker`，数据卷为 `qingdun-docker_data`，默认网络为 `qingdun-docker-apps`。在 `~/.qingdun-docker`（Windows 为 `%USERPROFILE%\.qingdun-docker`）中执行 `docker compose ps` 查看状态、`docker compose stop` 停止、`docker compose start` 恢复。也可直接在该目录运行 `./waf docker-console`（Windows 为 `.\waf.exe docker-console`）重新打开接入窗口。
 
@@ -103,7 +122,7 @@ docker compose ps
 docker compose exec waf waf console
 ```
 
-管理页面默认是 `http://服务器IP:9090/`。最后一条命令在服务器上签发 5 分钟有效的一次性登录码。登录后可以在「系统管理」中设置密码、控制台 IP 白名单。默认允许所有能连接到管理端口的 IP 打开登录页。通过 Docker 端口转发时，先核对控制台显示的当前 IP 是否代表预期客户端。
+以上 Compose 命令要在含 `compose.yaml` 的目录执行。换到其他目录后，可按[获取登录码](#获取登录码)中的说明使用实际容器名。打开终端显示的控制台地址，登录后可以在「系统管理」中设置密码、控制台 IP 白名单。默认允许所有能连接到管理端口的 IP 打开登录页。通过 Docker 端口转发时，先核对控制台显示的当前 IP 是否代表预期客户端。
 
 **管理端口使用 HTTP 时，请只在隔离的可信网络内试用。** 在不可信网络登录或传输站点私钥之前，应先配置控制台 HTTPS 或使用受保护的管理通道。参见 [OWASP 登录传输建议](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#transmit-passwords-only-over-tls-or-other-strong-transport)。
 

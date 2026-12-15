@@ -172,6 +172,7 @@ h3 { font-size:26px; line-height:1.4 }
 .steps strong { display:block; font-size:17px; color:var(--ink) }
 code { font:14px/1.65 "SFMono-Regular",Consolas,monospace; overflow-wrap:anywhere }
 .terminal { display:flex; justify-content:space-between; gap:10px; align-items:center; background:#132442; color:white; padding:12px 16px; border-radius:8px; margin-top:8px }
+.terminal code span { white-space:nowrap }
 .copy { color:#aacfff; font-size:14px; white-space:nowrap; flex-shrink:0 }
 .copy:hover { color:white }
 .deploy-links { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; margin-top:10px; font-size:14px }

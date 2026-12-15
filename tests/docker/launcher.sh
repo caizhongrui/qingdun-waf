@@ -56,6 +56,10 @@ test "$(docker volume inspect -f '{{.CreatedAt}}' qingdun-docker_data)" = "$volu
 grep -qx 'QD_ADMIN_PORT=19090' "$root/.env"
 grep -qx 'QD_CHECK_PORT=19080' "$root/.env"
 docker exec "$first" waf status
+curl -fsS http://127.0.0.1:19090/ >"$RUNNER_TEMP/login.html"
+sed 's/<[^>]*>//g' "$RUNNER_TEMP/login.html" | grep -F 'docker exec -it qingdun-docker-waf-1 waf console' >/dev/null
+# A fresh login code must also work outside the install directory.
+(cd "$RUNNER_TEMP" && docker exec qingdun-docker-waf-1 waf console) | grep '一次性登录码' >/dev/null
 test "$(docker inspect -f '{{(index (index .NetworkSettings.Ports "9080/tcp") 0).HostIp}}' "$first")" = '127.0.0.1'
 test "$(compose port waf 9080)" = '127.0.0.1:19080'
 test "$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$first")" = 2

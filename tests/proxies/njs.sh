@@ -6,7 +6,7 @@ set -eu
 cd "$(dirname "$0")/../.."
 work=$(mktemp -d /tmp/qd-njs.XXXXXXXX)
 ct=$(basename "$work" | tr '[:upper:]' '[:lower:]')
-img=${QD_IMAGE:-qingdun-waf:0.2-dev}
+img=${QD_IMAGE:-qingdun-waf:0.2-dev.1}
 port=${QD_NJS_ADMIN:-19962}
 src=""
 cleanup(){

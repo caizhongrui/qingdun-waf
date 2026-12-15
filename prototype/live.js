@@ -575,7 +575,7 @@ handlers.useCurrentPassword=()=>passwordPanel()
 handlers.forgotPassword=()=>task(async()=>{
  accountState=await request('session')
  if(accountState.canReset)return passwordPanel(true)
- panel('找回登录密码',note('请先退出登录。在 WAF 服务器终端运行 '+(dockerAvailable()?'docker compose exec waf waf console':'waf console')+' 获取新的登录码，选择「使用一次性登录码」登录。5 分钟内回到「修改密码 → 忘记当前密码」即可重置。'),
+ panel('找回登录密码',note('退出后选择「使用一次性登录码」，复制登录页上的命令。'+(dockerAvailable()?'在部署轻盾的服务器上，任意目录都可以运行这条命令。':'请在服务器的轻盾程序目录中运行这条命令。')+'用新码登录后，5 分钟内回到「修改密码 → 忘记当前密码？」重置密码。'),
  btn('managePassword','返回')+btn('logout','退出登录','log-out','bt primary'),true)
 })
 handlers.savePassword=()=>task(async()=>{

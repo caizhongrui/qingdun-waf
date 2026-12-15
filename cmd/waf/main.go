@@ -37,7 +37,7 @@ func run() error {
 		return bootstrap.DockerConsole(ctx)
 	}
 	if verb == "version" {
-		fmt.Println("轻盾 WAF v0.2-dev · Coraza 3.8.1 · OWASP CRS 4.25.2 LTS")
+		fmt.Println("轻盾 WAF v0.2-dev.1 · Coraza 3.8.1 · OWASP CRS 4.25.2 LTS")
 		return nil
 	}
 	def, err := os.UserConfigDir()

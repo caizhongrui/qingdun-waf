@@ -11,7 +11,7 @@ function runApp(id,alias){
  docker('run','--rm','-d','--name',name(id),'--network',network,'--network-alias',alias,'--cap-drop=ALL','--read-only',image,alias)
  return docker('inspect','-f','{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}',name(id))
 }
-const otp=()=>docker('compose','exec','-T','waf','waf','console').split('\n')[1].split(' ').pop()
+const otp=()=>docker('exec',docker('compose','ps','-q','waf'),'waf','console').split('\n')[1].split(' ').pop()
 const key=tmp+'/key.pem',cert=tmp+'/cert.pem'
 execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','2','-subj','/CN=*.example.test',
  '-addext','subjectAltName=DNS:shop.example.test,DNS:api.example.test,DNS:docs.example.test','-out',cert,'-keyout',key],{stdio:'ignore'})
@@ -47,9 +47,22 @@ async function run(){
    await new Promise(resolve=>setTimeout(resolve,150))
   }
   await p.goto('http://127.0.0.1:'+port+'/')
-  assert.match(await p.textContent('#command'),/docker compose exec waf waf console/)
+  const command='docker exec -it qingdun-docker-waf-1 waf console'
+  assert.equal(await p.textContent('#command'),command)
+  assert.match(await p.textContent('#help'),/任意目录/)
+  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+   writeText:async text=>{window.copiedCommand=text}
+  }}))
+  await p.click('#copy')
+  assert.equal(await p.evaluate(()=>window.copiedCommand),command)
   await p.setViewportSize({width:360,height:740})
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await p.click('#guide')
+  assert.equal(await p.textContent('#helpCommand'),command)
+  assert.equal(await p.textContent('#adminPort'),port)
+  assert(await p.isVisible('#dockerHelp')&&!await p.isVisible('#hostHelp'))
+  assert(await p.locator('#loginHelp').evaluate(el=>el.scrollWidth<=el.clientWidth))
+  await p.click('#close')
   await p.setViewportSize({width:1440,height:1000})
   await p.fill('#code',otp())
   await p.click('#login .submit')

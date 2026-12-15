@@ -71,7 +71,7 @@
     <section class="intro" id="home" aria-label="轻盾 WAF 简介">
       <div class="wrap hero">
         <div class="pitch">
-          <a href="https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev.1" class="version" target="_blank" rel="noopener"><span>v0.2-dev.1 预览版</span>查看更新<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a href="https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev.4" class="version" target="_blank" rel="noopener"><span>v0.2-dev.4 预览版</span>查看更新<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
           <h1>轻量开源的<br><em>Web 应用防火墙</em></h1>
           <p>为网站和 API 提供开箱即用的安全防护。<br>保留现有反向代理，按站点管理防护规则。</p>
           <div class="ctas">
@@ -141,7 +141,7 @@
             <svg class="icon" aria-hidden="true"><use href="#sliders"/></svg><span><strong>测试自定义规则</strong><span>组合关键词、正则表达式和多个请求字段，用样本逐项查看是否命中，再决定只记录还是拦截。</span></span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
           </button>
           <button data-choice="dashboard" aria-pressed="false" aria-controls="screen-dashboard">
-            <svg class="icon" aria-hidden="true"><use href="#stats"/></svg><span><strong>查看流量与安全事件</strong><span>查看请求量、拦截趋势和耗时。从事件定位命中字段，为支持的字段设置限时例外，减少误拦。</span></span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+            <svg class="icon" aria-hidden="true"><use href="#stats"/></svg><span><strong>查看流量与安全事件</strong><span>接入后验证流量。从事件查看来源 IP、同一 IP 的其他记录，或直接调整本站的限流设置。</span></span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
           </button>
           <button data-choice="docker-apps" aria-pressed="false" aria-controls="screen-docker-apps">
             <svg class="icon" aria-hidden="true"><use href="#box"/></svg><span><strong>管理 Docker 应用</strong><span>按服务名暂停或恢复访问，关联站点一起生效，应用容器保持运行。</span></span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
@@ -225,13 +225,13 @@
       <h2>下载轻盾，快速开始</h2>
       <div class="setup">
         <div class="package">
-          <span class="tag">v0.2-dev.1 预览版</span>
+          <span class="tag">v0.2-dev.4 预览版</span>
           <h3>多平台免安装包</h3>
           <p>一个 ZIP 包含全部平台的启动程序、管理界面和防护规则，无需另装数据库。</p>
-          <a href="https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/qingdun-waf.zip" class="btn primary"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>下载离线 ZIP <span>58.9 MiB</span></a>
+          <a href="https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf.zip" class="btn primary"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>下载离线 ZIP <span>59.5 MiB</span></a>
           <div class="meta">
-            <a href="https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev.1" target="_blank" rel="noopener">版本说明<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
-            <a href="https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/SHA256SUMS">校验文件 SHA256</a>
+            <a href="https://github.com/caizhongrui/qingdun-waf/releases/tag/v0.2-dev.4" target="_blank" rel="noopener">版本说明<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+            <a href="https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/SHA256SUMS">校验文件 SHA256</a>
           </div>
         </div>
         <div class="steps" data-switcher>
@@ -251,17 +251,18 @@
                   <a class="link" href="https://github.com/caizhongrui/qingdun-waf/blob/main/website/docker.sh" target="_blank" rel="noopener">查看脚本</a>
                 </div>
                 <div class="terminal"><code>curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh</code><button type="button" class="copy" aria-live="polite">复制命令</button></div>
-                <small>首次下载时，输入 <code>y</code> 使用内置 GitHub 加速代理，直接回车从 GitHub 下载。中断后重新执行可续传。</small>
+                <small>首次下载可选 GitHub 加速，按回车直接下载。断点续传请用原账号重试。</small>
                 <div class="deploy-links">
                   <a class="link" href="qingdun-docker.cmd" download="qingdun-docker.cmd"><svg class="icon" aria-hidden="true"><use href="#download-icon"/></svg>下载 Windows 启动器</a>
                   <a class="link" href="https://github.com/caizhongrui/qingdun-waf/blob/main/docs/10-docker.md" target="_blank" rel="noopener">部署说明<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
                 </div>
-                <small>端口被占用时，回车尝试建议端口或输入新端口，启动成功后自动保存。接入容器时请保留窗口。</small>
+                <small>端口占用时可更换。升级请用原账号重新运行新版启动器，在「是否原地升级」时输入 <code>y</code>。轻盾会短暂重启，保留端口和数据卷。</small>
               </div>
               <div data-panel="linux" hidden><strong>完整解压，保留 artifacts 目录</strong>支持 x86-64 和 ARM64。在解压目录执行以下命令，管理端口仅绑定本机。
                 <div class="terminal"><code>./waf console -admin-bind 127.0.0.1</code><button type="button" class="copy" aria-live="polite">复制</button></div>
+                <small>需要开机启动和定时升级？下载 <a class="link" href="https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf-v0.2-dev.4-linux-amd64.tar.gz">Linux x64 系统服务包</a>。</small>
               </div>
-              <div data-panel="windows" hidden><strong>完整解压，保留 artifacts 目录</strong>在 Windows x64 上双击「启动轻盾.cmd」，保持启动窗口打开。</div>
+              <div data-panel="windows" hidden><strong>完整解压，保留 artifacts 目录</strong>在 Windows x64 上双击「启动轻盾.cmd」，保持启动窗口打开。<small>需要开机启动和定时升级？下载 <a class="link" href="https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf-v0.2-dev.4-windows-amd64.zip">Windows x64 系统服务包</a>。</small></div>
               <div data-panel="mac" hidden><strong>完整解压，保留 artifacts 目录</strong>在搭载 Apple 芯片的 Mac 上双击「打开轻盾.command」，保持终端窗口打开。</div>
             </li>
             <li>
@@ -272,7 +273,7 @@
                 <small>官网一键部署后，在 Docker 服务器的任意目录执行。只需输入最新的登录码，5 分钟内有效。</small>
               </div>
             </li>
-            <li><strong>添加站点，先观察再拦截</strong>进入「站点管理 → 接入站点」，填写域名并选择规则。发布后核对正常业务请求，再开启规则拦截。</li>
+            <li><strong>添加站点，先观察再拦截</strong>进入「站点管理 → 接入站点」，填写域名并选择规则。完成接入后点「验证流量」，刷新网站或调用接口。确认正常业务没有误报，再开启拦截。</li>
           </ol>
         </div>
         <aside><svg class="icon" aria-hidden="true"><use href="#info"/></svg><span>请先在隔离环境试用。默认管理端口 9090 监听所有网卡，启动前请限制访问。远程管理请配置 HTTPS 和白名单，检测端口 9080 请勿对公网开放。</span></aside>
@@ -283,6 +284,7 @@
       <h2>常见问题</h2>
       <details><summary>轻盾可以免费使用吗？<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><p>可以。轻盾自有代码采用 <a href="https://github.com/caizhongrui/qingdun-waf/blob/main/LICENSE" class="link" target="_blank" rel="noopener">Apache License 2.0</a> 开源。第三方组件分别遵循各自的许可证，详见安装包内的 THIRD_PARTY_NOTICES.txt。</p></details>
       <details><summary>轻盾停止运行，会影响网站吗？<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><p>使用已有代理的插件接入时，检测不可用或超时，代理会继续转发，期间轻盾不执行防护。直接接入和串联模式都依赖轻盾，需要另行准备备用路径。</p></details>
+      <details><summary>宝塔 Nginx 怎么接入？<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><p>在宝塔同机安装 Linux 系统服务版，或以 root 运行 Docker 一键部署并启用宝塔助手。在「接入站点」选择「已有反向代理 → Nginx → 宝塔 Nginx」，核对自动识别的代理 IP 和站点。通过本机或 HTTPS 确认接入，远程 HTTP 需在宝塔终端确认。<a href="https://github.com/caizhongrui/qingdun-waf/blob/main/docs/11-nginx.md#宝塔-nginx-自动接入" class="link">查看接入步骤</a></p></details>
       <details><summary>已有 Nginx，需要手动安装 njs 吗？<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><p>控制台会检查 njs。对于支持的 Linux 软件包和匹配的 Docker 容器，可在确认后安装。管理本机 Docker 需要相应权限。原生 Windows Nginx 需兼容的模块接口，当前包未附带 Windows njs DLL。<a href="https://github.com/caizhongrui/qingdun-waf/blob/main/docs/11-nginx.md" class="link" target="_blank" rel="noopener">查看兼容条件<svg class="icon" aria-hidden="true"><use href="#external"/></svg></a></p></details>
       <details><summary>哪些请求适合当前预览版？<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><p>当前主要适用于网站和常规 HTTP/JSON API，支持 JSON 和 URL 编码表单，正文上限 1 MiB。文件上传、流式传输、WebSocket 和多节点管理尚未开放。</p></details>
       <details><summary>如何减少新规则带来的误拦？<svg class="icon" aria-hidden="true"><use href="#plus"/></svg></summary><p>新站点的防护规则默认只记录。可以用样本测试规则，再从安全事件核对命中字段，按需设置限时例外或恢复历史配置。格式、容量检查和独立限流仍可能拒绝请求。</p></details>

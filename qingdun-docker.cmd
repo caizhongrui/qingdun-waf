@@ -22,16 +22,27 @@ if errorlevel 1 (
 
 powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
   "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue';" ^
-  "$url = 'https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.1/qingdun-waf.zip';" ^
-  "$digest = '9b21fcc7d56f58f35d4f84314b4c772aa632200b78b02dc5773062998e66c92e';" ^
+  "$url = 'https://github.com/caizhongrui/qingdun-waf/releases/download/v0.2-dev.4/qingdun-waf.zip';" ^
+  "$digest = 'e87d1f208d02624961760242dbc076013f9252a85d9b569444f806c367248a67';" ^
   "$root = Join-Path $env:USERPROFILE '.qingdun-docker';" ^
-  "if (-not (Test-Path -LiteralPath $root)) {" ^
+  "$exists = Test-Path -LiteralPath $root; $upgrade = $false; $release = 'v0.2-dev.4';" ^
+  "if ($exists) {" ^
+  "  if ((Get-Item -Force -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw '安装目录无效。' };" ^
+  "  $installed = (Get-Content -LiteralPath (Join-Path $root '.bundle-sha256') -Raw).Trim();" ^
+  "  if ($installed -notmatch '^[a-f0-9]{64}$') { throw '无法识别安装记录。' };" ^
+  "  if ($installed -ne $digest) {" ^
+  "    $choice = $env:QD_UPGRADE;" ^
+  "    if (!$choice -and ![Console]::IsInputRedirected) { [Console]::Write('官网版本 ' + $release + '。是否原地升级？将短暂重启轻盾，保留端口和数据。[y/N] '); $choice = [Console]::ReadLine() };" ^
+  "    $upgrade = $choice -in '1','y','yes','是';" ^
+  "  }" ^
+  "};" ^
+  "if (!$exists -or $upgrade) {" ^
   "  $tmp = Join-Path $env:USERPROFILE ('.qingdun-install.' + [guid]::NewGuid());" ^
   "  [IO.Directory]::CreateDirectory($tmp) | Out-Null;" ^
   "  try {" ^
   "    $zip = Join-Path $tmp 'bundle.zip';" ^
-  "    Write-Host '准备下载轻盾 v0.2-dev.1 免安装包（58.9 MiB）…';" ^
-  "    $mode = $env:QD_GITHUB_PROXY; $bytes = 61786178;" ^
+  "    Write-Host '准备下载轻盾 v0.2-dev.4 免安装包（59.5 MiB）…';" ^
+  "    $mode = $env:QD_GITHUB_PROXY; $bytes = 62426832;" ^
   "    if (!$mode -and ![Console]::IsInputRedirected -and ![Console]::IsOutputRedirected) {" ^
   "      Write-Host '加速仅用于下载公开安装包，先试 gh-proxy.com，再试 ghproxy.net，连接失败后回到 GitHub。';" ^
   "      [Console]::Write('是否使用第三方 GitHub 代理加速下载？[y/N] '); $mode = [Console]::ReadLine();" ^
@@ -74,15 +85,16 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
   "    Add-Type -AssemblyName System.IO.Compression.FileSystem;" ^
   "    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp);" ^
   "    $src = Join-Path $tmp 'qingdun';" ^
-  "    Set-Content -LiteralPath (Join-Path $src '.env') -Encoding Ascii -Value @('COMPOSE_PROJECT_NAME=qingdun-docker','QD_NETWORK=qingdun-docker-apps','QD_IMAGE=qingdun-docker:0.2-dev.1');" ^
+  "    Set-Content -LiteralPath (Join-Path $src '.env') -Encoding Ascii -Value @('COMPOSE_PROJECT_NAME=qingdun-docker','QD_NETWORK=qingdun-docker-apps','QD_IMAGE=qingdun-docker:0.2-dev.4');" ^
   "    Set-Content -LiteralPath (Join-Path $src '.bundle-sha256') -Encoding Ascii -Value $digest;" ^
-  "    [IO.Directory]::Move($src, $root);" ^
+  "    if ($upgrade) {" ^
+  "      & (Join-Path $src 'waf.exe') upgrade --docker --bundle $zip --sha256 $digest;" ^
+  "      if ($LASTEXITCODE) { throw '升级未完成，请检查上方提示。' }" ^
+  "    } else { [IO.Directory]::Move($src, $root) };" ^
   "  } finally { Remove-Item -LiteralPath $tmp -Force -Recurse }" ^
   "};" ^
   "$installed = (Get-Content -LiteralPath (Join-Path $root '.bundle-sha256') -Raw).Trim();" ^
-  "$previous = 'b14d4cb9924104df47d9da71c0f39c6e85386f6f8f5e03a3bd636ad16fbb92b6';" ^
-  "if (((Get-Item -Force -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint) -or $installed -notin $digest,$previous) { throw '安装目录与当前版本不符，未覆盖已有文件。' };" ^
-  "if ($installed -eq $previous) { Write-Host '检测到 v0.2-dev，继续使用原安装，未升级。' };" ^
+  "if ($installed -notmatch '^[a-f0-9]{64}$') { throw '无法识别安装记录。' };" ^
   "foreach ($file in 'compose.yaml','.env','waf.exe') { if (-not (Test-Path -LiteralPath (Join-Path $root $file) -PathType Leaf)) { throw '轻盾安装目录不完整。' } }"
 if errorlevel 1 goto failed
 set "QD_GITHUB_PROXY="

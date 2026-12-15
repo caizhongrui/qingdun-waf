@@ -15,6 +15,8 @@ Start a local Docker engine with Compose v2 and Linux containers. On Linux x86-6
 curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh
 ```
 
+On first download, enter `y` to use the built-in third-party GitHub mirrors or press Enter to download directly. Rerun as the same user to resume. For unattended installs the default is direct. Use `| QD_GITHUB_PROXY=1 sh` in place of `| sh` to opt in. Every archive is verified against the pinned SHA-256 before extraction.
+
 On Windows x64 with Docker Desktop, download and run the [Windows launcher](https://caizhongrui.github.io/qingdun-waf/qingdun-docker.cmd). The launcher verifies the release archive, builds the image locally and starts the container. Enter the one-time code at [the local console](http://127.0.0.1:9090/). Keep the terminal open while connecting Nginx containers. This mode preserves ports 80 and 443 for your existing proxy. Run it again to reconnect to the same deployment.
 
 ![Qingdun site policy console](docs/implementation/policy.png)

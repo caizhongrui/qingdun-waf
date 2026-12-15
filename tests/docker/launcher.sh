@@ -2,6 +2,7 @@
 # Only run on a fresh, disposable CI worker. This uses the real release archive.
 set -euo pipefail
 [[ ${RUNNER_ENVIRONMENT:-} = github-hosted && ${RUNNER_OS:-} = Linux ]] || exit 2
+bash tests/docker/launcher-download.sh
 export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
 export HOME="$RUNNER_TEMP/test home" QD_ADMIN_IP=127.0.0.1
 mkdir -p "$HOME"

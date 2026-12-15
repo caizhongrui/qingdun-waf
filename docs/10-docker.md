@@ -24,6 +24,25 @@ curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh
 
 **已有部署**　请沿用原部署目录和项目名。一键部署不会把其他项目的数据迁移过来。要由轻盾直接接收 HTTPS，请使用下方源码或分平台 Docker 包的部署方式。下载受限时，可完整解压统一离线包后启动。
 
+### 下载加速与无人值守安装
+
+首次部署或继续下载时，启动器会询问是否使用第三方 GitHub 代理加速。无需填写地址，已安装的实例重新启动时不会询问。
+
+- 输入 `y` 回车，先通过 [gh-proxy.com](https://gh-proxy.com/) 下载，遇到连接失败或超时会尝试 [ghproxy.net](https://ghproxy.net/)，随后回到 GitHub。
+- 直接回车或输入 `n`，仅使用 GitHub 官方下载地址。
+
+加速仅用于公开 ZIP。代理可以看到下载 IP 和公开文件地址。启动脚本仍由轻盾官网提供，第三方代理不会写入 Docker 或轻盾配置。解压前会校验脚本内固定的 SHA-256。校验失败时安装停止，请重新运行并选择直连。
+
+网络中断后，用同一账号再次执行安装命令即可继续下载。如果下载源不支持续传，启动器可能需要从头下载。Windows 缺少系统自带的 `curl.exe` 时会改用 PowerShell 完整下载。
+
+没有交互终端时默认直连。Linux 和 macOS 如需直接启用加速，可使用下方命令。将 `1` 换成 `0` 可跳过询问并直连。
+
+```sh
+curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | QD_GITHUB_PROXY=1 sh
+```
+
+Windows 在启动器所在目录打开命令提示符，执行 `set "QD_GITHUB_PROXY=1"` 再运行 `qingdun-docker.cmd` 即可跳过询问并启用加速。执行 `set "QD_GITHUB_PROXY="` 恢复默认行为。
+
 ## 已有反向代理
 
 [统一免安装包](12-proxies.md) 的 `compose.yaml` 已保留原有 80 和 443。在 Docker 宿主机完整解压，打开「启动 Docker 轻盾」（Windows 选 `.cmd`，Mac 选 `.command`，Linux 选 `.sh`）。启动程序会启动或连接本项目的轻盾容器，显示控制台地址及登录码。接入过程中保留窗口。使用已有的 Nginx 容器时，按[页面接入向导](11-nginx.md#已有-docker-nginx)选择容器和可信网络即可，可跳过下方的手动网络配置与启动命令。支持 Nginx、OpenResty、Traefik、HAProxy 和 Envoy。其他容器不能用本机的回环地址连接轻盾。请配置独立的可信网络。

@@ -17,6 +17,8 @@
 curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh
 ```
 
+首次下载时，输入 `y` 使用内置 GitHub 加速代理，回车默认从 GitHub 直接下载。中断后用同一账号重新运行即可续传。参见[下载加速与无人值守安装](docs/10-docker.md#下载加速与无人值守安装)。
+
 Windows x64 使用 Docker Desktop，[下载启动器](https://caizhongrui.github.io/qingdun-waf/qingdun-docker.cmd)后双击运行。启动器自动下载并校验免安装包，在本机构建镜像和启动容器。打开 [控制台](http://127.0.0.1:9090/)，输入终端显示的登录码。接入 Docker Nginx 时保留终端窗口。
 
 此方式用于已有反向代理，保留 80 和 443。重复启动沿用同一项目和数据卷。已使用其他方式部署的实例不会自动迁移。参见[端口、持久化与离线部署](docs/10-docker.md)。

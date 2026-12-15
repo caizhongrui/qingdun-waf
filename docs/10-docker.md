@@ -15,14 +15,28 @@ curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | sh
 **Windows x64** 启动 Docker Desktop 并切换到 Linux 容器。[下载 qingdun-docker.cmd](https://caizhongrui.github.io/qingdun-waf/qingdun-docker.cmd)，双击运行。可查看[启动器源码](../website/qingdun-docker.cmd)。
 
 1. 启动器校验 v0.2-dev 发行包的 SHA-256，解压到用户主目录下的 `.qingdun-docker`，使用包内程序在本地构建镜像。无需克隆仓库、安装 Go 或登录镜像仓库。
-2. 打开 [本机控制台](http://127.0.0.1:9090/)，输入终端中 5 分钟内有效的登录码。远程访问时把回环地址换成服务器地址。
+2. 打开终端显示的控制台地址，输入 5 分钟内有效的登录码。远程访问时把回环地址换成服务器地址，保留实际端口。
 3. 在「站点管理 → 接入站点」选择已有反向代理。接入 Docker Nginx 时保持启动窗口打开，在页面核对容器和配置后再确认接入。关闭窗口后容器继续运行。需要新登录码或再次管理 Nginx 时，用相同账号重新运行启动器。
 
 **管理已部署实例**　项目名为 `qingdun-docker`，数据卷为 `qingdun-docker_data`，默认网络为 `qingdun-docker-apps`。在 `~/.qingdun-docker`（Windows 为 `%USERPROFILE%\.qingdun-docker`）中执行 `docker compose ps` 查看状态、`docker compose stop` 停止、`docker compose start` 恢复。也可直接在该目录运行 `./waf docker-console`（Windows 为 `.\waf.exe docker-console`）重新打开接入窗口。
 
-**端口占用**　若 9090 或 9080 已被使用，在上述目录的 `.env` 中保留原配置，另起一行设置 `QD_ADMIN_PORT=19090` 或 `QD_CHECK_PORT=19080`。需要限制为本机管理时可追加 `QD_ADMIN_IP=127.0.0.1`。修改后在该目录执行 `docker compose up -d` 并重新打开启动器。切勿让两个实例共用数据卷。
-
 **已有部署**　请沿用原部署目录和项目名。一键部署不会把其他项目的数据迁移过来。要由轻盾直接接收 HTTPS，请使用下方源码或分平台 Docker 包的部署方式。下载受限时，可完整解压统一离线包后启动。
+
+### 端口设置
+
+使用官网启动器时，默认管理端口为 `9090`，本机检测端口为 `9080`。如果 Docker 提示端口被占用，回车尝试建议值，或输入新端口。输入 `q` 退出。旧版启动器已报错退出时，用同一账号再次执行官网命令，Windows 用户请重新下载启动器。无需删除容器、数据卷或重新下载已安装的同版本发行包。
+
+要直接将管理端口改为 `19090`，在轻盾尚未启动时执行
+
+```sh
+curl -fsSL https://caizhongrui.github.io/qingdun-waf/docker.sh | QD_ADMIN_PORT=19090 sh
+```
+
+如果检测端口也冲突，在 `sh` 前加上 `QD_CHECK_PORT=19080`。Windows 可在命令提示符中执行 `set "QD_ADMIN_PORT=19090"`、按需执行 `set "QD_CHECK_PORT=19080"`，再运行 `qingdun-docker.cmd`。无交互终端时，冲突会中止启动并给出重试提示。
+
+启动成功后，启动器将修改的端口保存到部署目录的 `.env`。两个端口须不同，管理端口还需避开容器内部使用的 `9080` 和 `8443`。检测端口只映射到宿主机回环地址，容器网络中仍使用 `9080`。若宿主机上的代理通过回环地址调用轻盾检测，请同步更新它的目标端口。
+
+**正在运行的实例**会沿用现有端口。需要主动换端口时，先在部署目录执行 `docker compose stop waf`，再用新端口运行启动器，期间轻盾会短暂停止。也可保留其他配置，直接在 `.env` 中修改对应端口，执行 `docker compose up -d waf` 后重新打开启动器。若只允许本机访问控制台，可在 `.env` 中设置 `QD_ADMIN_IP=127.0.0.1`。
 
 ### 下载加速与无人值守安装
 

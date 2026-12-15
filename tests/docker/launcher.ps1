@@ -8,13 +8,25 @@ New-Item -ItemType Directory -Path $bin -Force | Out-Null
 $env:PATH = "$bin;$env:PATH"
 Add-Type -OutputType ConsoleApplication -OutputAssembly "$bin\docker.exe" -TypeDefinition @'
 using System;
+using System.IO;
 public static class Fixture {
     public static int Main(string[] args) {
         switch (args[0]) {
             case "info": Console.WriteLine("linux"); break;
             case "context": Console.WriteLine("npipe:////./pipe/docker_engine"); break;
             case "compose":
-                if (args[1]=="ps") Console.WriteLine(new string('a',64));
+                if (args[1]=="ps") {
+                    if (File.Exists("running.test")) Console.WriteLine(new string('a',64));
+                } else if (args[1]=="up") {
+                    if (File.Exists("running.test")) return 2;
+                    if (Environment.GetEnvironmentVariable("QD_ADMIN_PORT")=="9090") {
+                        Console.Error.WriteLine("Bind for 0.0.0.0:9090 failed: port is already allocated");
+                        return 1;
+                    }
+                    if (Environment.GetEnvironmentVariable("QD_ADMIN_PORT")!="19090" ||
+                        Environment.GetEnvironmentVariable("QD_CHECK_PORT")!="19080") return 3;
+                    File.WriteAllText("running.test","started");
+                }
                 else if (args[1]!="version") return 1;
                 break;
             case "exec":
@@ -27,12 +39,23 @@ public static class Fixture {
 }
 '@
 $root = Join-Path $env:USERPROFILE '.qingdun-docker'
+$output = cmd.exe /d /c 'website\qingdun-docker.cmd <nul 2>&1'
+if ($LASTEXITCODE -eq 0 -or "$output" -notmatch 'QD_ADMIN_PORT=19090') {
+    Write-Output $output
+    throw 'Missing port conflict guidance'
+}
+if (Select-String -LiteralPath "$root\.env" -SimpleMatch 'QD_ADMIN_PORT=') { throw 'Failed settings saved' }
+Add-Content -LiteralPath "$root\.env" -Value '# preserve'
+$env:QD_ADMIN_PORT = '19090'
+$env:QD_CHECK_PORT = '19080'
 foreach ($attempt in 1,2) {
     $output = cmd.exe /d /c 'website\qingdun-docker.cmd <nul'
     if ($LASTEXITCODE -ne 0 -or "$output" -notmatch 'TEST-CONSOLE-OK') {
         Write-Output $output
         throw 'Windows launcher failed'
     }
-    if ($attempt -eq 1) { Add-Content -LiteralPath "$root\.env" -Value '# preserve' }
+    Remove-Item Env:QD_ADMIN_PORT,Env:QD_CHECK_PORT -ErrorAction SilentlyContinue
 }
+if (-not (Select-String -LiteralPath "$root\.env" -SimpleMatch 'QD_ADMIN_PORT=19090')) { throw 'Admin port not saved' }
+if (-not (Select-String -LiteralPath "$root\.env" -SimpleMatch 'QD_CHECK_PORT=19080')) { throw 'Check port not saved' }
 if (-not (Select-String -LiteralPath "$root\.env" -SimpleMatch '# preserve')) { throw 'Settings lost' }
